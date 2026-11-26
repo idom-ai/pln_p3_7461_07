@@ -15,7 +15,7 @@ from skorch import NeuralNetClassifier
 from skorch.callbacks import EarlyStopping
 from skorch.dataset import Dataset
 from skorch.helper import predefined_split
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import BertForSequenceClassification, BertTokenizer
 
 # GPU si la hay: CUDA (Windows con NVIDIA), MPS (Mac con Apple Silicon) o, si no, CPU
 if torch.cuda.is_available():
@@ -75,7 +75,7 @@ class RedBert(torch.nn.Module):
 
     def __init__(self, nombre, n_clases):
         super().__init__()
-        self.bert = AutoModelForSequenceClassification.from_pretrained(nombre, num_labels=n_clases)
+        self.bert = BertForSequenceClassification.from_pretrained(nombre, num_labels=n_clases)  # clase explícita: el config de bert-tiny no trae model_type
 
     def forward(self, input_ids, attention_mask):
         # Devuelve los logits (reviews x n_clases)
@@ -103,7 +103,7 @@ class BertClassifier(ClassifierMixin, BaseEstimator):
         Ajusta BERT. X y X_val son listas de textos (str).
         Se para cuando la pérdida en validación deja de bajar (early stopping).
         """
-        self.tokenizador_ = AutoTokenizer.from_pretrained(self.nombre)
+        self.tokenizador_ = BertTokenizer.from_pretrained(self.nombre)   # bert-tiny solo trae vocab.txt (AutoTokenizer falla en transformers 5)
         self.classes_ = np.unique(y)
         y = np.searchsorted(self.classes_, y)
         y_val = np.searchsorted(self.classes_, y_val)

@@ -55,7 +55,12 @@ def matriz_embeddings(vectorizador, glove):
     n_palabras = len(vectorizador.vocabulario) + 2
     matriz = np.random.RandomState(42).normal(0, 0.1, (n_palabras, glove.vector_size))
     matriz[0] = 0
+    encontradas = 0
     for palabra, i in vectorizador.vocabulario.items():
         if palabra in glove:
             matriz[i] = glove[palabra]
+            encontradas += 1
+    # Cobertura: % del vocabulario que tiene vector preentrenado (dato para el informe)
+    print(f'Vocabulario: {len(vectorizador.vocabulario)} palabras, '
+          f'{encontradas / max(len(vectorizador.vocabulario), 1):.1%} con vector preentrenado')
     return matriz.astype('float32')

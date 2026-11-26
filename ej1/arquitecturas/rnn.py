@@ -16,23 +16,22 @@ class RNN(nn.Module):
                  unidades=64, dropout=0.3):
         super().__init__()
         self.bidireccional = bidireccional
-        # TODO:
-        #   self.embedding = nn.Embedding.from_pretrained(torch.tensor(matriz_embeddings),
-        #                                                 freeze=not entrenable, padding_idx=0)
-        #   self.lstm = nn.LSTM(dimensión de los embeddings, unidades,
-        #                       batch_first=True, bidirectional=bidireccional)
-        #   self.dropout = nn.Dropout(dropout)
-        #   self.salida = nn.Linear(unidades (x2 si es bidireccional), n_clases)
-        raise NotImplementedError
+        self.embedding = nn.Embedding.from_pretrained(torch.tensor(matriz_embeddings),
+                                                      freeze=not entrenable, padding_idx=0)
+        self.lstm = nn.LSTM(matriz_embeddings.shape[1], unidades,
+                            batch_first=True, bidirectional=bidireccional)
+        self.dropout = nn.Dropout(dropout)
+        # Si es bidireccional se concatenan los estados finales de las dos direcciones
+        self.salida = nn.Linear(unidades * (2 if bidireccional else 1), n_clases)
 
     def forward(self, X):
         # X: (reviews x longitud) con los índices de las palabras; 0 = relleno (siempre al final)
-        # TODO:
-        #   1. E = self.embedding(X)
-        #   2. Para que la LSTM no lea el relleno:
-        #        longitudes = (X != 0).sum(dim=1).clamp(min=1).cpu()
-        #        E = pack_padded_sequence(E, longitudes, batch_first=True, enforce_sorted=False)
-        #   3. _, (h, _) = self.lstm(E)
-        #   4. Último estado oculto: h[-1]; si es bidireccional, torch.cat([h[-2], h[-1]], dim=1)
-        #   5. Dropout y capa de salida; devolver los logits
-        raise NotImplementedError
+        E = self.embedding(X)                                   # (reviews x longitud x dim)
+        # Para que la LSTM se pare en la última palabra real y no lea el relleno
+        longitudes = (X != 0).sum(dim=1).clamp(min=1).cpu()
+        E = pack_padded_sequence(E, longitudes, batch_first=True, enforce_sorted=False)
+        # h: (capas x direcciones, reviews, unidades); h[-1] = última capa, hacia delante
+        # (con bidireccional: h[-2] = hacia delante, h[-1] = hacia atrás)
+        _, (h, _) = self.lstm(E)
+        doc = torch.cat([h[-2], h[-1]], dim=1) if self.bidireccional else h[-1]
+        return self.salida(self.dropout(doc))

@@ -36,16 +36,29 @@ from P2.json_corpus_reader import JsonCorpusReader
 # corpus/, fuera de data/, para que DVC no los vea como un cambio de los datos.
 CARPETA_CORPUS = os.path.join(RAIZ, 'corpus')
 ZIPS = {'Gift_Cards': 'corpus_pos54_neu32', 'All_Beauty': 'corpus_All_Beauty_pos54_neu32'}
-for nombre in ZIPS.values():
-    if not os.path.isdir(os.path.join(CARPETA_CORPUS, nombre)):
+CORPUS = {}
+for corpus, nombre in ZIPS.items():
+    carpeta, fichero_zip = os.path.join(CARPETA_CORPUS, nombre), os.path.join(RAIZ, 'data', nombre + '.zip')
+    if not os.path.isdir(carpeta):
+        if not os.path.exists(fichero_zip):
+            print(f'AVISO: no está data/{nombre}.zip (¿falta "uv run dvc pull"?); se omite {corpus}')
+            continue
         print(f'Descomprimiendo data/{nombre}.zip en corpus/...')
-        with zipfile.ZipFile(os.path.join(RAIZ, 'data', nombre + '.zip')) as z:
+        with zipfile.ZipFile(fichero_zip) as z:
             z.extractall(CARPETA_CORPUS)
-CORPUS = {corpus: os.path.join(CARPETA_CORPUS, nombre) for corpus, nombre in ZIPS.items()}
+    CORPUS[corpus] = carpeta
 RESULTADOS = os.path.join(RAIZ, 'resultados')
-EMBEDDINGS = {'GloVe': 'glove-wiki-gigaword-300',        # los dos de 300 dimensiones
-              'Word2Vec': 'word2vec-google-news-300'}
-N_REVIEWS = 50000
+
+# Modo prueba (python pln_p3_7461_07_e1.py --prueba): pocas reviews y GloVe pequeño, para
+# comprobar en pocos minutos que todo funciona antes de lanzar el experimento completo.
+PRUEBA = '--prueba' in sys.argv
+if PRUEBA:
+    EMBEDDINGS = {'GloVe': 'glove-wiki-gigaword-100'}
+    N_REVIEWS = 3000
+else:
+    EMBEDDINGS = {'GloVe': 'glove-wiki-gigaword-300',        # los dos de 300 dimensiones
+                  'Word2Vec': 'word2vec-google-news-300'}
+    N_REVIEWS = 50000
 
 CONFIGURACIONES = {
     'MLP': (MLP, [{'entrenable': False}, {'entrenable': True}]),
@@ -115,7 +128,8 @@ for embeddings, nombre in EMBEDDINGS.items():
         resultados += evaluar(corpus, embeddings, *datos[corpus], vectores)
 
 os.makedirs(RESULTADOS, exist_ok=True)
-with open(os.path.join(RESULTADOS, 'resultados_e1.json'), 'w') as f:
+FICHERO = 'resultados_e1_prueba.json' if PRUEBA else 'resultados_e1.json'   # la prueba no pisa los buenos
+with open(os.path.join(RESULTADOS, FICHERO), 'w') as f:
     json.dump(resultados, f)
 
 # 3. Resumen: F1 macro en test, media de los 3 folds
@@ -126,4 +140,4 @@ for corpus in CORPUS:
         f1 = [f1_score(r['y_test'], r['y_pred'], average='macro')
               for r in resultados if r['corpus'] == corpus and r['modelo'] == modelo]
         print(f'  {modelo:20s} {np.mean(f1):.3f}')
-print('\nResultados guardados en resultados/resultados_e1.json')
+print(f'\nResultados guardados en resultados/{FICHERO}')
