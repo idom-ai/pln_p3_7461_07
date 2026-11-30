@@ -1,5 +1,10 @@
 """
-pln_p3_7461_07_e2.py - EJERCICIO 2: ajuste fino de BERT (bert-tiny) en los dos corpus.
+pln_p3_7461_07_e2.py - EJERCICIO 2: ajuste fino de dos BERT pequeños en los dos corpus.
+
+  - BERT-tiny: bert-tiny genérico (prajjwal1/bert-tiny), sin ningún entrenamiento de sentimiento.
+  - BERT-tiny-SST2: el mismo tamaño, pero ya ajustado para sentimiento positivo/negativo con SST-2
+    (philschmid/tiny-bert-sst2-distilled); se le cambia la capa de salida a 3 clases.
+  Así se compara partir de un BERT genérico o de uno que ya sabe de sentimiento.
 
   - Mismas reviews, folds y validación que en el ejercicio 1 (50000 reviews, 3 folds, 10 % del
     train para validación, semilla 42).
@@ -8,7 +13,7 @@ pln_p3_7461_07_e2.py - EJERCICIO 2: ajuste fino de BERT (bert-tiny) en los dos c
     las pérdidas de cada época y las predicciones en test (para visualizar_resultados.py).
 
 Los corpus se descomprimen solos (de data/*.zip a corpus/) la primera vez que se ejecuta.
-La primera vez se descarga bert-tiny de Hugging Face (~17 MB).
+La primera vez se descargan los dos modelos de Hugging Face (~17 MB cada uno).
 """
 import json
 import os
@@ -40,6 +45,8 @@ for nombre in ZIPS.values():
 CORPUS = {corpus: os.path.join(CARPETA_CORPUS, nombre) for corpus, nombre in ZIPS.items()}
 RESULTADOS = os.path.join(RAIZ, 'resultados')
 N_REVIEWS = 50000
+MODELOS = {'BERT-tiny': 'prajjwal1/bert-tiny',
+           'BERT-tiny-SST2': 'philschmid/tiny-bert-sst2-distilled'}
 
 os.makedirs(RESULTADOS, exist_ok=True)
 resultados = []
@@ -52,30 +59,38 @@ for corpus, carpeta in CORPUS.items():
 
     for fold, (train, test) in enumerate(folds, start=1):
         train, val = train_test_split(train, test_size=0.1, stratify=etiquetas[train], random_state=42)
-        print(f'\n{corpus} - fold {fold} - BERT')
-        inicio = time.time()
-        clf = BertClassifier()
-        clf.fit(textos[train], etiquetas[train], textos[val], etiquetas[val])
-        segundos = time.time() - inicio
-        print(f'{segundos:.0f} s de entrenamiento')
-        pred = clf.predict(textos[test])
-        print(f'>> F1 macro en test {f1_score(etiquetas[test], pred, average="macro"):.3f}')
-        resultados.append({
-            'corpus': corpus,
-            'modelo': 'BERT-tiny',
-            'fold': fold,
-            'segundos': segundos,
-            'train_loss': list(clf.modelo_.history[:, 'train_loss']),
-            'valid_loss': list(clf.modelo_.history[:, 'valid_loss']),
-            'y_test': list(etiquetas[test]),
-            'y_pred': list(pred),
-        })
-        # Se guarda después de cada fold: si algo falla más adelante, no se pierde lo ya entrenado
-        with open(os.path.join(RESULTADOS, 'resultados_e2.json'), 'w') as f:
-            json.dump(resultados, f)
+        for modelo, nombre_hf in MODELOS.items():
+            print(f'\n{corpus} - fold {fold} - {modelo}')
+            inicio = time.time()
+            clf = BertClassifier(nombre=nombre_hf)
+            try:
+                clf.fit(textos[train], etiquetas[train], textos[val], etiquetas[val])
+            except Exception as error:   # p. ej. no se puede descargar el modelo: se sigue con el siguiente
+                print(f'ERROR con {modelo}: {error}')
+                continue
+            segundos = time.time() - inicio
+            print(f'{segundos:.0f} s de entrenamiento')
+            pred = clf.predict(textos[test])
+            print(f'>> {modelo}: F1 macro en test {f1_score(etiquetas[test], pred, average="macro"):.3f}')
+            resultados.append({
+                'corpus': corpus,
+                'modelo': modelo,
+                'fold': fold,
+                'segundos': segundos,
+                'train_loss': list(clf.modelo_.history[:, 'train_loss']),
+                'valid_loss': list(clf.modelo_.history[:, 'valid_loss']),
+                'y_test': list(etiquetas[test]),
+                'y_pred': list(pred),
+            })
+            # Se guarda después de cada entrenamiento: si algo falla más adelante, no se pierde lo hecho
+            with open(os.path.join(RESULTADOS, 'resultados_e2.json'), 'w') as f:
+                json.dump(resultados, f)
 
 print('\n===== F1 MACRO EN TEST (media de los 3 folds) =====')
 for corpus in CORPUS:
-    f1 = [f1_score(r['y_test'], r['y_pred'], average='macro') for r in resultados if r['corpus'] == corpus]
-    print(f'  {corpus:12s} BERT-tiny {np.mean(f1):.3f}')
+    for modelo in MODELOS:
+        f1 = [f1_score(r['y_test'], r['y_pred'], average='macro')
+              for r in resultados if r['corpus'] == corpus and r['modelo'] == modelo]
+        if f1:
+            print(f'  {corpus:12s} {modelo:16s} {np.mean(f1):.3f}')
 print('\nResultados guardados en resultados/resultados_e2.json')

@@ -12,7 +12,9 @@ está en la raíz de la práctica) y guarda en resultados/, para cada corpus:
   matrices_confusion_<corpus>.png  matriz de confusión de cada modelo (suma de los 3 folds, en %
                                    de cada clase real)
 y, para todos los corpus, tabla_resultados.csv: accuracy, F1 macro, F1 y accuracy de cada clase
-y tiempo de entrenamiento de cada modelo (media ± desviación de los 3 folds), para el informe.
+y tiempo de entrenamiento de cada modelo (media ± desviación de los 3 folds), para el informe, y
+tabla_resultados.tex: la misma información resumida en una tabla de LaTeX (booktabs) lista para
+\input{} en la memoria.
 """
 import csv
 import json
@@ -34,7 +36,7 @@ P2 = {'Gift_Cards': ('P2: SGDClassifier', 0.635, [0.79, 0.39, 0.92]),
 
 # Un color fijo por modelo (paleta categórica validada) y gris para la P2
 COLORES = {'MLP + GloVe': '#2a78d6', 'RNN + GloVe': '#eb6834', 'MLP + Word2Vec': '#1baf7a',
-           'RNN + Word2Vec': '#eda100', 'BERT-tiny': '#e87ba4'}
+           'RNN + Word2Vec': '#eda100', 'BERT-tiny': '#e87ba4', 'BERT-tiny-SST2': '#008300'}
 GRIS = '#a3a29c'
 plt.rcParams.update({'axes.spines.top': False, 'axes.spines.right': False,
                      'axes.edgecolor': '#b5b4ad', 'axes.labelcolor': '#52514e',
@@ -203,7 +205,38 @@ def tabla(corpus_todos):
     print('Guardada resultados/tabla_resultados.csv')
 
 
+def tabla_latex(corpus_todos):
+    """Tabla de LaTeX (booktabs): F1 macro, F1 por clase y accuracy de cada modelo y corpus."""
+    def media(valores):
+        return f'{np.mean(valores):.3f} $\\pm$ {np.std(valores):.3f}'.replace('.', ',')
+
+    # \resizebox (paquete graphicx) ajusta la tabla al ancho del texto
+    lineas = [r'\begin{table}[H]', r'\centering', r'\resizebox{\textwidth}{!}{%',
+              r'\begin{tabular}{llccccc}', r'\toprule',
+              r'Corpus & Modelo & F1 macro & F1 neg. & F1 neu. & F1 pos. & Accuracy \\', r'\midrule']
+    for corpus in corpus_todos:
+        modelos = modelos_de(corpus)
+        for i, m in enumerate(modelos):
+            rs = de(corpus, m)
+            f1_clase = [f1_score(r['y_test'], r['y_pred'], labels=CLASES, average=None) for r in rs]
+            celdas = [corpus.replace('_', r'\_') if i == 0 else '', m,
+                      media([f1_score(r['y_test'], r['y_pred'], average='macro') for r in rs])]
+            celdas += [media([v[k] for v in f1_clase]) for k in range(3)]
+            celdas.append(media([np.mean(np.array(r['y_test']) == np.array(r['y_pred'])) for r in rs]))
+            lineas.append(' & '.join(celdas) + r' \\')
+        nombre_p2, f1_p2, _ = P2[corpus]
+        lineas.append(f' & {nombre_p2} (TF-IDF) & {f1_p2:.3f}'.replace('.', ',') + r' & -- & -- & -- & -- \\')
+        lineas.append(r'\midrule' if corpus != corpus_todos[-1] else r'\bottomrule')
+    lineas += [r'\end{tabular}}',
+               r'\caption{Resultados en test (media $\pm$ desviación de los 3 \textit{folds}, 50.000 reviews por corpus).}',
+               r'\label{tab-resultados}', r'\end{table}']
+    with open(os.path.join(CARPETA, 'tabla_resultados.tex'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lineas) + '\n')
+    print('Guardada resultados/tabla_resultados.tex')
+
+
 tabla(sorted({r['corpus'] for r in resultados}))
+tabla_latex(sorted({r['corpus'] for r in resultados}))
 for corpus in sorted({r['corpus'] for r in resultados}):
     grafica_f1_macro(corpus)
     grafica_por_clase(corpus, 'f1')

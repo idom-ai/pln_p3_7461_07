@@ -75,7 +75,11 @@ class RedBert(torch.nn.Module):
 
     def __init__(self, nombre, n_clases):
         super().__init__()
-        self.bert = BertForSequenceClassification.from_pretrained(nombre, num_labels=n_clases)  # clase explícita: el config de bert-tiny no trae model_type
+        # Clase explícita: el config de bert-tiny no trae model_type.
+        # ignore_mismatched_sizes: si el modelo ya traía una capa de salida con otro número de clases
+        # (p. ej. 2 en el BERT de sentimiento de SST-2), se sustituye por una nueva de n_clases.
+        self.bert = BertForSequenceClassification.from_pretrained(nombre, num_labels=n_clases,
+                                                                  ignore_mismatched_sizes=True)
 
     def forward(self, input_ids, attention_mask):
         # Devuelve los logits (reviews x n_clases)
