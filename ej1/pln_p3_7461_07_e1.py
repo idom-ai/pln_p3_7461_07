@@ -14,6 +14,7 @@ La primera vez se descargan los embeddings (~400 MB GloVe y ~1,6 GB Word2Vec) en
 import json
 import os
 import sys
+import time
 import zipfile
 
 import gensim.downloader
@@ -83,14 +84,18 @@ def evaluar(corpus, embeddings, textos, etiquetas, folds, vectores):
         for modelo, (red, configuraciones) in CONFIGURACIONES.items():
             # La mejor configuración en validación...
             mejor_f1 = -1
+            f1_validacion = {}   # F1 en validación de cada configuración (para el informe)
             for parametros in configuraciones:
                 print(f'\n{corpus} - {embeddings} - fold {fold} - {modelo} {parametros}')
+                inicio = time.time()
                 clf = EmbeddingClassifier(red, matriz, parametros)
                 clf.fit(X_train, etiquetas[train], X_val, etiquetas[val])
+                segundos = time.time() - inicio
                 f1_val = f1_score(etiquetas[val], clf.predict(X_val), average='macro')
-                print(f'F1 macro en validación: {f1_val:.3f}')
+                f1_validacion[str(parametros)] = f1_val
+                print(f'F1 macro en validación: {f1_val:.3f} ({segundos:.0f} s de entrenamiento)')
                 if f1_val > mejor_f1:
-                    mejor_f1, mejor_clf, mejores_parametros = f1_val, clf, parametros
+                    mejor_f1, mejor_clf, mejores_parametros, mejores_segundos = f1_val, clf, parametros, segundos
 
             # ...medida en test
             pred = mejor_clf.predict(X_test)
@@ -101,6 +106,8 @@ def evaluar(corpus, embeddings, textos, etiquetas, folds, vectores):
                 'modelo': f'{modelo} + {embeddings}',
                 'fold': fold,
                 'parametros': str(mejores_parametros),
+                'f1_validacion': f1_validacion,
+                'segundos': mejores_segundos,
                 'train_loss': list(mejor_clf.modelo_.history[:, 'train_loss']),
                 'valid_loss': list(mejor_clf.modelo_.history[:, 'valid_loss']),
                 'y_test': list(etiquetas[test]),
@@ -120,17 +127,18 @@ for corpus, carpeta in CORPUS.items():
     datos[corpus] = (tokenizar(reader, loader.fileids()), etiquetas, folds)
 
 # 2. Cada embeddings con cada corpus
+os.makedirs(RESULTADOS, exist_ok=True)
+FICHERO = 'resultados_e1_prueba.json' if PRUEBA else 'resultados_e1.json'   # la prueba no pisa los buenos
 resultados = []
 for embeddings, nombre in EMBEDDINGS.items():
     print(f'\nCargando {nombre}...')
+    vectores = None   # libera los embeddings anteriores antes de cargar los nuevos (Word2Vec ocupa ~3,6 GB)
     vectores = gensim.downloader.load(nombre)
     for corpus in CORPUS:
         resultados += evaluar(corpus, embeddings, *datos[corpus], vectores)
-
-os.makedirs(RESULTADOS, exist_ok=True)
-FICHERO = 'resultados_e1_prueba.json' if PRUEBA else 'resultados_e1.json'   # la prueba no pisa los buenos
-with open(os.path.join(RESULTADOS, FICHERO), 'w') as f:
-    json.dump(resultados, f)
+        # Se guarda después de cada corpus: si algo falla más adelante, no se pierde lo ya entrenado
+        with open(os.path.join(RESULTADOS, FICHERO), 'w') as f:
+            json.dump(resultados, f)
 
 # 3. Resumen: F1 macro en test, media de los 3 folds
 print('\n===== F1 MACRO EN TEST (media de los 3 folds) =====')

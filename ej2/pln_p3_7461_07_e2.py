@@ -13,6 +13,7 @@ La primera vez se descarga bert-tiny de Hugging Face (~17 MB).
 import json
 import os
 import sys
+import time
 import zipfile
 
 import numpy as np
@@ -40,6 +41,7 @@ CORPUS = {corpus: os.path.join(CARPETA_CORPUS, nombre) for corpus, nombre in ZIP
 RESULTADOS = os.path.join(RAIZ, 'resultados')
 N_REVIEWS = 50000
 
+os.makedirs(RESULTADOS, exist_ok=True)
 resultados = []
 for corpus, carpeta in CORPUS.items():
     reader = JsonCorpusReader(carpeta)
@@ -51,23 +53,26 @@ for corpus, carpeta in CORPUS.items():
     for fold, (train, test) in enumerate(folds, start=1):
         train, val = train_test_split(train, test_size=0.1, stratify=etiquetas[train], random_state=42)
         print(f'\n{corpus} - fold {fold} - BERT')
+        inicio = time.time()
         clf = BertClassifier()
         clf.fit(textos[train], etiquetas[train], textos[val], etiquetas[val])
+        segundos = time.time() - inicio
+        print(f'{segundos:.0f} s de entrenamiento')
         pred = clf.predict(textos[test])
         print(f'>> F1 macro en test {f1_score(etiquetas[test], pred, average="macro"):.3f}')
         resultados.append({
             'corpus': corpus,
             'modelo': 'BERT-tiny',
             'fold': fold,
+            'segundos': segundos,
             'train_loss': list(clf.modelo_.history[:, 'train_loss']),
             'valid_loss': list(clf.modelo_.history[:, 'valid_loss']),
             'y_test': list(etiquetas[test]),
             'y_pred': list(pred),
         })
-
-os.makedirs(RESULTADOS, exist_ok=True)
-with open(os.path.join(RESULTADOS, 'resultados_e2.json'), 'w') as f:
-    json.dump(resultados, f)
+        # Se guarda después de cada fold: si algo falla más adelante, no se pierde lo ya entrenado
+        with open(os.path.join(RESULTADOS, 'resultados_e2.json'), 'w') as f:
+            json.dump(resultados, f)
 
 print('\n===== F1 MACRO EN TEST (media de los 3 folds) =====')
 for corpus in CORPUS:

@@ -1,1 +1,2 @@
 \babel@toc {spanish}{}\relax 
+\contentsline {section}{\numberline {1}Arquitecturas de las redes}{2}{section.1}%

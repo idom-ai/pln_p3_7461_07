@@ -20,6 +20,7 @@ dependencies = [
   "gensim>=4.4.0",
   "skorch>=1.4.0",
   "transformers>=5.23.0",
+  "ollama>=0.6.3",
 ]
 
 [tool.uv.sources]

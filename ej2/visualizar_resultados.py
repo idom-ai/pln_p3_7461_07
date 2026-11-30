@@ -11,7 +11,10 @@ está en la raíz de la práctica) y guarda en resultados/, para cada corpus:
   curvas_loss_<corpus>.png         pérdida de entrenamiento y de validación por época (fold 1)
   matrices_confusion_<corpus>.png  matriz de confusión de cada modelo (suma de los 3 folds, en %
                                    de cada clase real)
+y, para todos los corpus, tabla_resultados.csv: accuracy, F1 macro, F1 y accuracy de cada clase
+y tiempo de entrenamiento de cada modelo (media ± desviación de los 3 folds), para el informe.
 """
+import csv
 import json
 import os
 
@@ -174,6 +177,33 @@ def grafica_confusion(corpus):
     guardar(fig, f'matrices_confusion_{corpus}.png')
 
 
+def tabla(corpus_todos):
+    """CSV con todas las métricas de cada corpus y modelo (media ± desviación de los folds)."""
+    def media(valores):
+        return f'{np.mean(valores):.3f} ± {np.std(valores):.3f}'
+
+    with open(os.path.join(CARPETA, 'tabla_resultados.csv'), 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['corpus', 'modelo', 'accuracy', 'f1_macro']
+                   + [f'f1_{c}' for c in CLASES] + [f'accuracy_{c}' for c in CLASES]
+                   + ['segundos_entrenamiento'])
+        for corpus in corpus_todos:
+            for m in modelos_de(corpus):
+                rs = de(corpus, m)
+                f1_clase = [f1_score(r['y_test'], r['y_pred'], labels=CLASES, average=None) for r in rs]
+                acc_clase = [recall_score(r['y_test'], r['y_pred'], labels=CLASES, average=None) for r in rs]
+                w.writerow([corpus, m,
+                            media([np.mean(np.array(r['y_test']) == np.array(r['y_pred'])) for r in rs]),
+                            media([f1_score(r['y_test'], r['y_pred'], average='macro') for r in rs])]
+                           + [media([v[i] for v in f1_clase]) for i in range(3)]
+                           + [media([v[i] for v in acc_clase]) for i in range(3)]
+                           + [f'{np.mean([r.get("segundos", np.nan) for r in rs]):.0f}'])
+            nombre_p2, f1_p2, acc_p2 = P2[corpus]
+            w.writerow([corpus, nombre_p2 + ' (TF-IDF)', '', f'{f1_p2:.3f}', '', '', ''] + acc_p2 + [''])
+    print('Guardada resultados/tabla_resultados.csv')
+
+
+tabla(sorted({r['corpus'] for r in resultados}))
 for corpus in sorted({r['corpus'] for r in resultados}):
     grafica_f1_macro(corpus)
     grafica_por_clase(corpus, 'f1')

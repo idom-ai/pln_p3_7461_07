@@ -14,6 +14,8 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, backgrounds}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
 % Permite cortar las líneas después de los guiones bajos (nombres de funciones y ficheros largos)
@@ -44,5 +46,92 @@
 \tableofcontents
 
 \newpage
+
+% ======================================================================
+\section{Arquitecturas de las redes}
+\label{sec-arquitecturas}
+
+% ---------------------------------------------------------------- MLP
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=5mm,
+    capa/.style={draw, rounded corners=2pt, fill=#1, minimum width=5.6cm, minimum height=8mm,
+                 align=center, font=\small},
+    capa/.default=white,
+    forma/.style={font=\scriptsize\ttfamily, text=black!60, anchor=west},
+    flecha/.style={-{Stealth[length=2mm]}, thick}]
+  \node[capa=black!5]  (x)   {Entrada: índices de las palabras\\{\scriptsize 0 = relleno}};
+  \node[capa=blue!12,  below=of x]   (emb) {Embedding preentrenado (GloVe / Word2Vec)\\{\scriptsize congelado o entrenable}};
+  \node[capa=teal!15,  below=of emb] (doc) {Embedding de documento\\{\scriptsize media de las palabras reales (máscara $X \neq 0$)}};
+  \node[capa=orange!15,below=of doc] (h)   {Linear + ReLU};
+  \node[capa=orange!8, below=of h]   (d)   {Dropout ($p = 0{,}5$)};
+  \node[capa=red!12,   below=of d]   (y)   {Linear (salida)\\{\scriptsize logits; softmax en la pérdida}};
+  \foreach \a/\b in {x/emb, emb/doc, doc/h, h/d, d/y} \draw[flecha] (\a) -- (\b);
+  \node[forma] at ([xshift=3mm]x.east)   {$B \times 100$};
+  \node[forma] at ([xshift=3mm]emb.east) {$B \times 100 \times 300$};
+  \node[forma] at ([xshift=3mm]doc.east) {$B \times 300$};
+  \node[forma] at ([xshift=3mm]h.east)   {$B \times 128$};
+  \node[forma] at ([xshift=3mm]d.east)   {$B \times 128$};
+  \node[forma] at ([xshift=3mm]y.east)   {$B \times 3$};
+\end{tikzpicture}
+\caption{Arquitectura del perceptrón multicapa (\texttt{MLP}, \texttt{ej1/arquitecturas/mlp.py}).
+A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento es la
+media de los vectores de las palabras de la review, sin contar el relleno:
+$\mathbf{d} = \frac{1}{n}\sum_{i=1}^{n} \mathbf{e}_{w_i}$.}
+\label{fig-mlp}
+\end{figure}
+
+% ---------------------------------------------------------------- RNN
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    celda/.style={draw, rounded corners=2pt, fill=orange!15, minimum width=1.3cm, minimum height=8mm, font=\small},
+    celdaB/.style={draw, rounded corners=2pt, fill=orange!6, minimum width=1.3cm, minimum height=8mm, font=\small},
+    emb/.style={draw, rounded corners=2pt, fill=blue!12, minimum width=1.3cm, minimum height=7mm, font=\small},
+    pal/.style={font=\small\itshape},
+    capa/.style={draw, rounded corners=2pt, fill=#1, minimum width=4.2cm, minimum height=8mm, align=center, font=\small},
+    flecha/.style={-{Stealth[length=2mm]}, thick},
+    flechaB/.style={-{Stealth[length=2mm]}, thick, dashed, black!50}]
+  % palabras y embeddings
+  \foreach \w [count=\i] in {this, cream, smells, great} {
+    \node[pal] (w\i) at (\i*2, 0) {\w};
+    \node[emb] (e\i) at (\i*2, 1.1) {$\mathbf{e}_{\i}$};
+    \draw[flecha] (w\i) -- (e\i);
+    \node[celda]  (f\i) at (\i*2, 2.4) {LSTM};
+    \node[celdaB] (b\i) at (\i*2, 3.7) {LSTM};
+    \draw[flecha] (e\i) -- (f\i);
+    % hacia la LSTM de vuelta: pasa por detrás de la de ida
+    \begin{scope}[on background layer]
+      \draw[flechaB] ([xshift=4mm]e\i.north) -- ([xshift=4mm]b\i.south);
+    \end{scope}
+  }
+  \node[pal, text=black!50] at (10, 0) {relleno (no se lee)};
+  % recurrencias
+  \foreach \i/\j in {1/2, 2/3, 3/4} {
+    \draw[flecha]  (f\i) -- node[above, font=\scriptsize] {$\mathbf{h}_{\i}$} (f\j);
+    \draw[flechaB] (b\j) -- (b\i);
+  }
+  \node[font=\scriptsize, anchor=east] at (1.2, 2.4) {hacia delante};
+  \node[font=\scriptsize, anchor=east, text=black!50] at (1.2, 3.7) {hacia atrás};
+  \node[font=\scriptsize, text=black!50, align=center] at (11.2, 3.7) {solo si\\bidireccional};
+  % salida
+  \node[capa=teal!15] (h) at (5, 5.3) {Último estado oculto\\{\scriptsize $\mathbf{h}_n$ \;o\; $[\overrightarrow{\mathbf{h}}_n ; \overleftarrow{\mathbf{h}}_1]$}};
+  \node[capa=orange!8, above=4mm of h] (d) {Dropout ($p = 0{,}3$)};
+  \node[capa=red!12,   above=4mm of d] (y) {Linear (salida): logits};
+  \draw[flecha] (f4.east) -- ++(0.4,0) |- ([yshift=-2mm]h.east);
+  \draw[flechaB] (b1.north) |- ([yshift=-2mm]h.west);
+  \draw[flecha] (h) -- (d);
+  \draw[flecha] (d) -- (y);
+  \node[font=\scriptsize\ttfamily, text=black!60, anchor=west] at ([xshift=3mm, yshift=2.5mm]h.east) {$B \times 64$ \; ($B \times 128$ bidireccional)};
+  \node[font=\scriptsize\ttfamily, text=black!60, anchor=west] at ([xshift=3mm]y.east) {$B \times 3$};
+\end{tikzpicture}
+\caption{Arquitectura de la red recurrente (\texttt{RNN}, \texttt{ej1/arquitecturas/rnn.py}): una capa
+LSTM de 64 unidades sobre los embeddings preentrenados (congelados). Con \texttt{pack\_padded\_sequence}
+la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa.
+El embedding de documento es el último estado oculto; en la versión bidireccional (líneas discontinuas)
+se concatenan los estados finales de las dos direcciones.}
+\label{fig-rnn}
+\end{figure}
 
 \end{document}
