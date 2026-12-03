@@ -62,6 +62,31 @@ Answer ONLY with a JSON object with this format:
 }
 Copy the evidence fragments literally from the reviews. Do not invent aspects that are not in them."""
 
+# Esquema JSON que Ollama obliga a cumplir (salida estructurada): las claves de arriba, solo los
+# valores permitidos de "type" y "polarity", y como mucho 10 aspectos con 3 evidencias cada uno.
+# Con format='json' a secas el modelo podía repetir aspectos sin fin y no acabar nunca.
+ESQUEMA = {
+    'type': 'object',
+    'properties': {
+        'aspects': {
+            'type': 'array', 'maxItems': 10,
+            'items': {
+                'type': 'object',
+                'properties': {
+                    'aspect': {'type': 'string'},
+                    'type': {'type': 'string', 'enum': ['feature', 'usage context']},
+                    'polarity': {'type': 'string', 'enum': ['positive', 'negative', 'mixed']},
+                    'evidence': {'type': 'array', 'maxItems': 3, 'items': {'type': 'string'}},
+                },
+                'required': ['aspect', 'type', 'polarity', 'evidence'],
+            },
+        },
+        'summary': {'type': 'string'},
+    },
+    'required': ['aspects', 'summary'],
+}
+MAX_TOKENS = 2048        # tope de tokens de la respuesta, por si el modelo entra en bucle
+
 
 def construir_prompt(asin, reviews):
     """Prompt estructurado: datos del producto, reviews de cada polaridad e instrucciones."""
@@ -102,11 +127,18 @@ for asin in elegidos:
     with open(os.path.join(RESULTADOS, f'prompt_{asin}.txt'), 'w', encoding='utf-8') as f:
         f.write(prompt)
 
-    # 3. Respuesta del LLM (format='json' obliga a Ollama a devolver un JSON válido)
+    # 3. Respuesta del LLM (format=ESQUEMA obliga a Ollama a devolver un JSON con ese formato)
     print(f'\n===== Producto {asin} ({len(productos[asin])} reviews): preguntando a {MODELO}...')
     respuesta = ollama.chat(model=MODELO, messages=[{'role': 'user', 'content': prompt}],
-                            format='json', options={'temperature': 0})
-    resultado = json.loads(respuesta['message']['content'])
+                            format=ESQUEMA, options={'temperature': 0, 'num_predict': MAX_TOKENS})
+    try:
+        resultado = json.loads(respuesta['message']['content'])
+    except json.JSONDecodeError:
+        # Si se llega al tope de tokens el JSON queda cortado: se guarda el texto y se sigue
+        print(f'  AVISO: respuesta no válida (¿cortada por MAX_TOKENS?); se guarda en aspectos_{asin}.txt')
+        with open(os.path.join(RESULTADOS, f'aspectos_{asin}.txt'), 'w', encoding='utf-8') as f:
+            f.write(respuesta['message']['content'])
+        continue
     with open(os.path.join(RESULTADOS, f'aspectos_{asin}.json'), 'w', encoding='utf-8') as f:
         json.dump(resultado, f, indent=2, ensure_ascii=False)
 
