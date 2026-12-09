@@ -105,6 +105,9 @@ Mientras se ejecuta: **no modificar el código, no abrir/guardar los .py en el e
 ## Si algo falla
 
 - Busca `Traceback` en el log y lee las últimas líneas antes de él.
+- Para seguir tras un fallo o un apagón, lanza otra vez `ejecutar_todo.ps1`: se salta los scripts que ya
+  terminaron bien (marcas en `resultados\hecho\`) y sigue desde el primero que falta. Para repetir todo
+  desde cero, borra `resultados\hecho\`.
 - Se puede relanzar un solo ejercicio: `uv run python -u ej2\pln_p3_7461_07_e2.py`.
   Ojo: **sobrescribe** su JSON de resultados. La curva de aprendizaje necesita los JSON del ej1 y el ej2
   (usa la configuración que más ganó), y el análisis de errores, los del ej1, ej2 y la referencia de la P2.
