@@ -1,27 +1,28 @@
-\babel@toc {spanish}{}\relax 
-\contentsline {section}{Introducción}{2}{section*.2}%
-\contentsline {section}{\numberline {1}Implementación}{3}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Código reutilizado de la práctica 2}{3}{subsection.1.1}%
-\contentsline {subsection}{\numberline {1.2}Preparación de los textos (\textit {ej1/embeddings.py})}{3}{subsection.1.2}%
-\contentsline {subsection}{\numberline {1.3}Arquitecturas (\textit {ej1/arquitecturas/})}{3}{subsection.1.3}%
-\contentsline {subsection}{\numberline {1.4}Clasificadores (\textit {classifiers.py})}{5}{subsection.1.4}%
-\contentsline {subsection}{\numberline {1.5}Scripts de los ejercicios 1 y 2}{6}{subsection.1.5}%
-\contentsline {section}{\numberline {2}Vectorización de los textos}{8}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Ejercicio 1: MLP y RNN}{8}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Ejercicio 2: BERT}{9}{subsection.2.2}%
-\contentsline {section}{\numberline {3}Embeddings de documento}{10}{section.3}%
-\contentsline {section}{\numberline {4}Análisis de resultados de clasificación}{11}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Planteamiento}{11}{subsection.4.1}%
-\contentsline {subsection}{\numberline {4.2}Resultados}{12}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Análisis}{14}{subsection.4.3}%
-\contentsline {subsubsection}{\numberline {4.3.1}Comparación con la práctica 2}{14}{subsubsection.4.3.1}%
-\contentsline {subsubsection}{\numberline {4.3.2}Por qué no se mejora a la práctica 2}{15}{subsubsection.4.3.2}%
-\contentsline {subsubsection}{\numberline {4.3.3}Análisis de errores}{16}{subsubsection.4.3.3}%
-\contentsline {subsubsection}{\numberline {4.3.4}Comparación entre los modelos neuronales}{16}{subsubsection.4.3.4}%
-\contentsline {subsubsection}{\numberline {4.3.5}Comparación entre corpus}{17}{subsubsection.4.3.5}%
-\contentsline {subsubsection}{\numberline {4.3.6}Entrenamiento y selección de hiperparámetros}{17}{subsubsection.4.3.6}%
-\contentsline {section}{\numberline {5}Extracción de opiniones sobre aspectos}{19}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Enfoque}{19}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Construcción del prompt}{19}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Resultados}{20}{subsection.5.3}%
-\contentsline {section}{\numberline {6}Conclusiones}{22}{section.6}%
+\babel@toc {nil}{}\relax 
+\contentsline {section}{Contenido de la entrega}{2}{section*.2}%
+\contentsline {section}{Introducción}{3}{section*.3}%
+\contentsline {section}{\numberline {1}Implementación}{4}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Código reutilizado de la práctica 2}{4}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Preparación de los textos (\textit {ej1/embeddings.py})}{4}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Arquitecturas (\textit {ej1/arquitecturas/})}{4}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Clasificadores (\textit {classifiers.py})}{6}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Scripts de los ejercicios 1 y 2}{7}{subsection.1.5}%
+\contentsline {section}{\numberline {2}Vectorización de los textos}{9}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Ejercicio 1: MLP y RNN}{9}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Ejercicio 2: BERT}{10}{subsection.2.2}%
+\contentsline {section}{\numberline {3}Embeddings de documento}{11}{section.3}%
+\contentsline {section}{\numberline {4}Análisis de resultados de clasificación}{12}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Planteamiento}{12}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Resultados}{13}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Análisis}{15}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Comparación con la práctica 2}{15}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}Por qué no se mejora a la práctica 2}{16}{subsubsection.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}Análisis de errores}{17}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Comparación entre los modelos neuronales}{17}{subsubsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.5}Comparación entre corpus}{18}{subsubsection.4.3.5}%
+\contentsline {subsubsection}{\numberline {4.3.6}Entrenamiento y selección de hiperparámetros}{18}{subsubsection.4.3.6}%
+\contentsline {section}{\numberline {5}Extracción de opiniones sobre aspectos}{20}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Enfoque}{20}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Construcción del prompt}{20}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Resultados}{21}{subsection.5.3}%
+\contentsline {section}{\numberline {6}Conclusiones}{23}{section.6}%

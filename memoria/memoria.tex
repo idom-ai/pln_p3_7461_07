@@ -50,6 +50,55 @@
 \newpage
 
 % ======================================================================
+\section*{Contenido de la entrega}
+\addcontentsline{toc}{section}{Contenido de la entrega}
+\label{sec-entrega}
+
+\noindent El fichero \textit{pln\_p3\_7461\_07.zip} contiene la carpeta \textit{pln\_p3\_7461\_07/}, con lo que pide el
+enunciado: el código de los tres ejercicios (\textit{src/}), los resultados del ejercicio 3 y este informe.
+
+\begin{small}
+\begin{verbatim}
+pln_p3_7461_07/
+|-- pln_p3_7461_07_memoria.pdf      este informe
+|-- resultados_e3/                  ejercicio 3: 3 productos de All_Beauty
+|   |-- prompt_<producto>.txt       prompt que se envia al LLM
+|   `-- aspectos_<producto>.json    respuesta: aspectos, polaridad, evidencias y resumen
+`-- src/
+    |-- classifiers.py              EmbeddingClassifier, RedBert y BertClassifier
+    |-- P2/                         reader y loader de la practica 2, sin cambios
+    |-- ej1/
+    |   |-- embeddings.py           tokenizar, Vectorizador y matriz_embeddings
+    |   |-- arquitecturas/          mlp.py (MLP) y rnn.py (RNN)
+    |   `-- pln_p3_7461_07_e1.py    ejercicio 1: MLP y RNN con GloVe y Word2Vec
+    |-- ej2/
+    |   |-- pln_p3_7461_07_e2.py    ejercicio 2: ajuste fino de BERT
+    |   |-- referencia_p2.py        TF-IDF de la practica 2 con los mismos datos
+    |   |-- curva_aprendizaje.py    curva de aprendizaje con el corpus entero
+    |   |-- visualizar_resultados.py  tablas y graficas de este informe
+    |   `-- analisis_errores.py     F1 por grupos de reviews
+    |-- ej3/
+    |   `-- pln_p3_7461_07_e3.py    ejercicio 3: aspectos con un LLM (Ollama)
+    |-- ejecutar_todo.sh / .ps1     lanza los scripts en orden (macOS-Linux / Windows)
+    `-- requirements.txt            dependencias (pip); pyproject.toml y uv.lock (uv)
+\end{verbatim}
+\end{small}
+
+\begin{enumerate}
+    \item \textbf{Ejecución:} desde \textit{src/}, con \texttt{python ej1/pln\_p3\_7461\_07\_e1.py} y así con cada
+    script, o con \textit{ejecutar\_todo} (usa \texttt{uv}; antes, \texttt{uv sync} instala las dependencias). Ningún
+    script tiene argumentos: la configuración está en constantes al
+    principio de cada fichero. Lo que generan se guarda en \textit{src/resultados/}.
+    \item \textbf{No se entregan los corpus}, por tamaño (versionados con DVC): son \textit{corpus\_pos54\_neu32.zip}
+    (\textit{Gift\_Cards}) y \textit{corpus\_All\_Beauty\_pos54\_neu32.zip}, que van en \textit{src/data/} y los scripts
+    descomprimen solos en \textit{src/corpus/}. Tampoco los embeddings ni los BERT, que se descargan la primera vez.
+    \item \textbf{No se entregan los resultados de los ejercicios 1 y 2} (unos 15 MB de JSON con las predicciones): sus
+    tablas y gráficas están en este informe y se regeneran con los scripts.
+\end{enumerate}
+
+\newpage
+
+% ======================================================================
 \section*{Introducción}
 \addcontentsline{toc}{section}{Introducción}
 \label{sec-intro}
@@ -79,18 +128,8 @@ de referencia. Como bibliografía se ha seguido el capítulo 12 de \cite{bengfor
     con la proporción original de clases, repartida en los mismos 3 \textit{folds} estratificados (semilla 42). En cada
     \textit{fold}, el 10\,\% del entrenamiento (estratificado) se separa como validación. Así, unas 30.000 reviews de
     entrenamiento, 3.300 de validación y 16.700 de test por \textit{fold}, y el test es exactamente el de la práctica 2.
-    \item \textbf{Estructura del código} (en la entrega, dentro de \textit{src/}):
-    \begin{enumerate}
-        \item \textit{classifiers.py}: \texttt{EmbeddingClassifier} (ejercicio 1) y \texttt{BertClassifier} (ejercicio 2).
-        \item \textit{P2/}: el \textit{reader} y el \textit{loader} de la práctica 2, sin cambios.
-        \item \textit{ej1/}: \textit{embeddings.py}, \textit{arquitecturas/} (MLP y RNN) y el script del ejercicio 1.
-        \item \textit{ej2/}: el script del ejercicio 2 y \textit{visualizar\_resultados.py} (gráficas y tablas).
-        \item \textit{ej3/}: el script del ejercicio 3.
-        \item \textit{ejecutar\_todo.sh} (macOS/Linux) y \textit{ejecutar\_todo.ps1} (Windows): lanzan los tres ejercicios
-        y las gráficas, uno detrás de otro, y guardan la salida en \textit{resultados/ejecucion.log}.
-    \end{enumerate}
-    Los scripts no tienen argumentos: la configuración está en constantes al principio de cada fichero. Todos los
-    resultados (JSON, tablas, gráficas y salidas del ejercicio 3) se guardan en \textit{resultados/}.
+    \item \textbf{Estructura del código:} en \textit{src/} (apartado \hyperref[sec-entrega]{Contenido de la entrega}); el
+    detalle de cada fichero, en la sección \ref{sec-implementacion}.
 \end{enumerate}
 
 \newpage

@@ -1,0 +1,10 @@
+# Dependencias de la práctica 3 (pip install -r requirements.txt)
+torch
+skorch
+transformers
+gensim
+scikit-learn
+numpy
+nltk
+matplotlib
+ollama
