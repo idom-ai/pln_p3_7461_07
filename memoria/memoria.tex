@@ -15,12 +15,14 @@
 \usepackage{subcaption}
 \usepackage{float}
 \usepackage{tikz}
-\usetikzlibrary{positioning, arrows.meta, backgrounds}
+\usetikzlibrary{positioning, arrows.meta, backgrounds, decorations.pathreplacing}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
 % Permite cortar las líneas después de los guiones bajos (nombres de funciones y ficheros largos)
 \let\guionbajo\_
 \renewcommand{\_}{\guionbajo\allowbreak}
+% Lo que falta por completar con los resultados de la nueva ejecución
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
 \emergencystretch=2em
 
 \begin{document}
@@ -48,8 +50,130 @@
 \newpage
 
 % ======================================================================
-\section{Arquitecturas de las redes}
-\label{sec-arquitecturas}
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
+\label{sec-intro}
+
+\noindent La práctica 3 clasifica la polaridad (negativas, neutras y positivas) de las reviews de Amazon con redes
+neuronales y extrae opiniones sobre aspectos de productos con un modelo de lenguaje grande (LLM). Parte de la práctica 2,
+de la que reutiliza el \textit{reader}, el \textit{loader} y los resultados de los modelos lineales con TF-IDF, que sirven
+de referencia. Como bibliografía se ha seguido el capítulo 12 de \cite{bengfort2018}, el que sugiere el enunciado.
+
+\begin{enumerate}
+    \item \textbf{Biblioteca:} las redes se implementan en \textit{PyTorch} y se envuelven con \textit{skorch}
+    \cite{skorch}, que las convierte en clasificadores de \textit{Scikit-learn} (\texttt{fit} / \texttt{predict}) y se
+    encarga del bucle de entrenamiento. Por eso el fichero de las clases se llama \textit{classifiers.py} y no
+    \textit{keras\_classifier.py}: no usa \textit{Keras} y contiene los clasificadores de los ejercicios 1 y 2.
+    \item \textbf{Corpus:} se usan dos, ambos con el reparto de clases de la práctica 2 (positivas = 4 y 5 estrellas,
+    neutras = 2 y 3, negativas = 1):
+    \begin{enumerate}
+        \item \textit{Gift\_Cards} (tarjetas regalo, el de las prácticas 1 y 2): 148.179 reviews, con un 88,4\,\% de
+        positivas, un 8,2\,\% de negativas y un 3,4\,\% de neutras.
+        \item \textit{All\_Beauty} (productos de belleza): una muestra de 150.000 reviews de la categoría, construida igual
+        que en el anexo de la práctica 2 (149.589 sin duplicados): 71,3\,\% positivas, 14,6\,\% negativas y 14,1\,\% neutras.
+        Sus reviews son más largas y hablan del producto, así que se espera que se clasifiquen mejor.
+    \end{enumerate}
+    Los dos están versionados con DVC en \textit{data/} como ficheros comprimidos, y los scripts los descomprimen en
+    \textit{corpus/} la primera vez que se ejecutan.
+    \item \textbf{Datos de cada experimento:} los mismos que en la práctica 2: una muestra de 50.000 reviews de cada corpus
+    con la proporción original de clases, repartida en los mismos 3 \textit{folds} estratificados (semilla 42). En cada
+    \textit{fold}, el 10\,\% del entrenamiento (estratificado) se separa como validación. Así, unas 30.000 reviews de
+    entrenamiento, 3.300 de validación y 16.700 de test por \textit{fold}, y el test es exactamente el de la práctica 2.
+    \item \textbf{Estructura del código} (en la entrega, dentro de \textit{src/}):
+    \begin{enumerate}
+        \item \textit{classifiers.py}: \texttt{EmbeddingClassifier} (ejercicio 1) y \texttt{BertClassifier} (ejercicio 2).
+        \item \textit{P2/}: el \textit{reader} y el \textit{loader} de la práctica 2, sin cambios.
+        \item \textit{ej1/}: \textit{embeddings.py}, \textit{arquitecturas/} (MLP y RNN) y el script del ejercicio 1.
+        \item \textit{ej2/}: el script del ejercicio 2 y \textit{visualizar\_resultados.py} (gráficas y tablas).
+        \item \textit{ej3/}: el script del ejercicio 3.
+        \item \textit{ejecutar\_todo.sh} (macOS/Linux) y \textit{ejecutar\_todo.ps1} (Windows): lanzan los tres ejercicios
+        y las gráficas, uno detrás de otro, y guardan la salida en \textit{resultados/ejecucion.log}.
+    \end{enumerate}
+    Los scripts no tienen argumentos: la configuración está en constantes al principio de cada fichero. Todos los
+    resultados (JSON, tablas, gráficas y salidas del ejercicio 3) se guardan en \textit{resultados/}.
+\end{enumerate}
+
+\newpage
+
+% ======================================================================
+\section{Implementación}
+\label{sec-implementacion}
+
+\subsection{Código reutilizado de la práctica 2}
+\label{sec-impl-p2}
+
+\noindent \textit{P2/json\_corpus\_reader.py} y \textit{P2/corpus\_loader.py} se copian sin cambios, de forma que la
+limpieza del texto, la muestra y los \textit{folds} son idénticos a los de la práctica 2.
+
+\begin{enumerate}
+    \item \textbf{\texttt{JsonCorpusReader}:} lee cada review y aplica la misma limpieza (HTML, emojis, puntuación y letras
+    repetidas, espacios). El ejercicio 1 usa \texttt{paras()} (párrafos $\to$ oraciones $\to$ palabras), el 2 usa
+    \texttt{texts()} (el texto entero, que tokeniza BERT) y el 3 usa \texttt{docs()} (cada review como diccionario, con su
+    puntuación, título, producto y clase).
+    \item \textbf{\texttt{CorpusLoader}:} con \texttt{n\_total=50000} y \texttt{folds=3} genera la muestra y las particiones.
+    Los scripts usan \texttt{labels()}, \texttt{fileids()} y el \texttt{splitter}, pero no \texttt{documents()}, porque el
+    etiquetado gramatical que hace no se necesita.
+\end{enumerate}
+
+\subsection{Preparación de los textos (\textit{ej1/embeddings.py})}
+\label{sec-impl-embeddings}
+
+\noindent Convierte cada review en una secuencia de índices de palabras y construye la matriz con sus vectores
+preentrenados. El proceso completo, con un ejemplo, se explica en la sección \ref{sec-vectorizacion}.
+
+\begin{enumerate}
+    \item \textbf{\texttt{tokenizar(reader, fileids)}:} devuelve, por cada review, la lista de sus palabras en minúsculas
+    (segmentadas con \texttt{paras()}). No se lematiza ni se quitan las \textit{stopwords}: los embeddings preentrenados
+    tienen las palabras con su forma original, y palabras como \textit{not} o \textit{but} cambian la polaridad (en la
+    práctica 2, quitar las \textit{stopwords} empeoraba los resultados).
+    \item \textbf{\texttt{Vectorizador(longitud=100, min\_frecuencia=2)}:} equivalente al \texttt{TfidfVectorizer} de la
+    práctica 2, pero devuelve índices en lugar de pesos.
+    \begin{enumerate}
+        \item \texttt{fit(textos)}: aprende el vocabulario \textbf{solo con el entrenamiento} del \textit{fold}. Cada palabra
+        que aparece al menos 2 veces recibe un índice desde el 2 (el 0 es el relleno y el 1, palabra desconocida). Sale un
+        vocabulario de unas 6.200 palabras en \textit{Gift\_Cards} y unas 11.700 en \textit{All\_Beauty}.
+        \item \texttt{transform(textos)}: devuelve una matriz (reviews $\times$ 100) de índices. Las reviews más largas se
+        cortan en la palabra 100 (las reviews tienen de media unas 18 palabras en \textit{Gift\_Cards} y 37 en
+        \textit{All\_Beauty}, así que casi nunca ocurre) y las más cortas se rellenan con 0.
+    \end{enumerate}
+    \item \textbf{\texttt{matriz\_embeddings(vectorizador, glove)}:} devuelve la matriz (palabras $\times$ 300) que se usa
+    para inicializar la capa \texttt{Embedding}: la fila $i$ es el vector preentrenado de la palabra con índice $i$. El
+    relleno es un vector de ceros, y las palabras sin vector preentrenado (y la desconocida) reciben uno aleatorio
+    $\mathcal{N}(0;\,0{,}1)$. Imprime la cobertura del vocabulario (tabla \ref{tab-cobertura}).
+\end{enumerate}
+
+\noindent Los embeddings se cargan con \texttt{gensim.downloader}: GloVe \cite{glove} (\texttt{glove-wiki-gigaword-300},
+entrenado con Wikipedia y Gigaword, 400.000 palabras en minúsculas) y Word2Vec \cite{word2vec}
+(\texttt{word2vec-google-news-300}, entrenado con Google News, 3 millones de palabras y expresiones que distinguen
+mayúsculas). Los dos tienen 300 dimensiones, para que la comparación dependa solo de los vectores.
+
+\subsection{Arquitecturas (\textit{ej1/arquitecturas/})}
+\label{sec-impl-arquitecturas}
+
+\noindent Las dos redes son \texttt{nn.Module} de \textit{PyTorch} que reciben un lote de índices (reviews $\times$ 100) y
+devuelven los \textit{logits} de las 3 clases, sin \textit{softmax}, porque la pérdida (\texttt{CrossEntropyLoss}) ya la
+aplica. Su primera capa es \texttt{nn.Embedding.from\_pretrained(matriz, freeze=not entrenable, padding\_idx=0)}: con
+\texttt{entrenable=False} los vectores preentrenados no cambian, y con \texttt{True} se ajustan durante el entrenamiento.
+
+\begin{enumerate}
+    \item \textbf{\texttt{MLP(matriz\_embeddings, n\_clases, entrenable=False, resumen='media', neuronas=128,
+    dropout=0,5)}} (\textit{mlp.py}, figura \ref{fig-mlp}): calcula el embedding de documento con las palabras reales
+    (sección \ref{sec-embeddings-doc}): su media (\texttt{'media'}), su máximo (\texttt{'maximo'}) o los dos concatenados
+    (\texttt{'media\_maximo'}). Para el máximo, el relleno se sustituye por $-10^4$ (\texttt{masked\_fill}) para que nunca
+    sea el mayor. Después, una capa oculta de 128 neuronas con ReLU y \textit{dropout} y la capa de salida.
+    \item \textbf{\texttt{RNN(matriz\_embeddings, n\_clases, entrenable=False, bidireccional=False, resumen='ultimo',
+    unidades=64, dropout=0,3)}} (\textit{rnn.py}, figuras \ref{fig-rnn} y \ref{fig-atencion}): una capa LSTM de 64
+    unidades. Con \texttt{pack\_padded\_sequence} y la longitud real de cada review, la LSTM se detiene en la última palabra
+    y no procesa el relleno. El embedding de documento es:
+    \begin{enumerate}
+        \item \texttt{'ultimo'}: el último estado oculto (o la concatenación de los de las dos direcciones, si es
+        bidireccional).
+        \item \texttt{'atencion'}: \texttt{pad\_packed\_sequence} recupera los estados de todas las palabras
+        (reviews $\times$ 100 $\times$ 64, o 128 si es bidireccional); una capa \texttt{Linear(64, 1)} da una puntuación a
+        cada una, el relleno se pone a $-\infty$ y \textit{softmax} las convierte en pesos con los que se suman los estados.
+    \end{enumerate}
+    El resultado pasa por \textit{dropout} y por la capa de salida.
+\end{enumerate}
 
 % ---------------------------------------------------------------- MLP
 \begin{figure}[H]
@@ -63,22 +187,23 @@
     flecha/.style={-{Stealth[length=2mm]}, thick}]
   \node[capa=black!5]  (x)   {Entrada: índices de las palabras\\{\scriptsize 0 = relleno}};
   \node[capa=blue!12,  below=of x]   (emb) {Embedding preentrenado (GloVe / Word2Vec)\\{\scriptsize congelado o entrenable}};
-  \node[capa=teal!15,  below=of emb] (doc) {Embedding de documento\\{\scriptsize media de las palabras reales (máscara $X \neq 0$)}};
+  \node[capa=teal!15,  below=of emb] (doc) {Embedding de documento (palabras reales, $X \neq 0$)\\{\scriptsize media \;|\; máximo \;|\; [media ; máximo]}};
   \node[capa=orange!15,below=of doc] (h)   {Linear + ReLU};
   \node[capa=orange!8, below=of h]   (d)   {Dropout ($p = 0{,}5$)};
   \node[capa=red!12,   below=of d]   (y)   {Linear (salida)\\{\scriptsize logits; softmax en la pérdida}};
   \foreach \a/\b in {x/emb, emb/doc, doc/h, h/d, d/y} \draw[flecha] (\a) -- (\b);
   \node[forma] at ([xshift=3mm]x.east)   {$B \times 100$};
   \node[forma] at ([xshift=3mm]emb.east) {$B \times 100 \times 300$};
-  \node[forma] at ([xshift=3mm]doc.east) {$B \times 300$};
+  \node[forma] at ([xshift=3mm]doc.east) {$B \times 300$ ($600$)};
   \node[forma] at ([xshift=3mm]h.east)   {$B \times 128$};
   \node[forma] at ([xshift=3mm]d.east)   {$B \times 128$};
   \node[forma] at ([xshift=3mm]y.east)   {$B \times 3$};
 \end{tikzpicture}
 \caption{Arquitectura del perceptrón multicapa (\texttt{MLP}, \texttt{ej1/arquitecturas/mlp.py}).
-A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento es la
-media de los vectores de las palabras de la review, sin contar el relleno:
-$\mathbf{d} = \frac{1}{n}\sum_{i=1}^{n} \mathbf{e}_{w_i}$.}
+A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento resume los
+vectores de las $n$ palabras de la review, sin contar el relleno, con su media
+($\mathbf{d} = \frac{1}{n}\sum_{i=1}^{n} \mathbf{e}_{w_i}$), su máximo en cada dimensión
+($d_k = \max_i e_{w_i,k}$) o los dos concatenados (600 dimensiones).}
 \label{fig-mlp}
 \end{figure}
 
@@ -116,7 +241,7 @@ $\mathbf{d} = \frac{1}{n}\sum_{i=1}^{n} \mathbf{e}_{w_i}$.}
   \node[font=\scriptsize, anchor=east, text=black!50] at (1.2, 3.7) {hacia atrás};
   \node[font=\scriptsize, text=black!50, align=center] at (11.2, 3.7) {solo si\\bidireccional};
   % salida
-  \node[capa=teal!15] (h) at (5, 5.3) {Último estado oculto\\{\scriptsize $\mathbf{h}_n$ \;o\; $[\overrightarrow{\mathbf{h}}_n ; \overleftarrow{\mathbf{h}}_1]$}};
+  \node[capa=teal!15] (h) at (5, 5.3) {Último estado oculto o atención\\{\scriptsize $\mathbf{h}_n$ \;o\; $[\overrightarrow{\mathbf{h}}_n ; \overleftarrow{\mathbf{h}}_1]$ \;o\; $\sum_i \alpha_i \mathbf{h}_i$}};
   \node[capa=orange!8, above=4mm of h] (d) {Dropout ($p = 0{,}3$)};
   \node[capa=red!12,   above=4mm of d] (y) {Linear (salida): logits};
   \draw[flecha] (f4.east) -- ++(0.4,0) |- ([yshift=-2mm]h.east);
@@ -127,11 +252,828 @@ $\mathbf{d} = \frac{1}{n}\sum_{i=1}^{n} \mathbf{e}_{w_i}$.}
   \node[font=\scriptsize\ttfamily, text=black!60, anchor=west] at ([xshift=3mm]y.east) {$B \times 3$};
 \end{tikzpicture}
 \caption{Arquitectura de la red recurrente (\texttt{RNN}, \texttt{ej1/arquitecturas/rnn.py}): una capa
-LSTM de 64 unidades sobre los embeddings preentrenados (congelados). Con \texttt{pack\_padded\_sequence}
+LSTM de 64 unidades sobre los embeddings preentrenados (entrenables). Con \texttt{pack\_padded\_sequence}
 la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa.
-El embedding de documento es el último estado oculto; en la versión bidireccional (líneas discontinuas)
-se concatenan los estados finales de las dos direcciones.}
+El embedding de documento es el último estado oculto (en la versión bidireccional, líneas discontinuas,
+se concatenan los estados finales de las dos direcciones) o la atención sobre todos los estados
+(figura \ref{fig-atencion}).}
 \label{fig-rnn}
 \end{figure}
+
+% ---------------------------------------------------------------- Atención
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    est/.style={draw, rounded corners=2pt, fill=orange!15, minimum width=1.3cm, minimum height=8mm, font=\small},
+    pun/.style={draw, rounded corners=2pt, fill=violet!12, minimum width=1.3cm, minimum height=7mm, font=\small},
+    pes/.style={font=\small},
+    capa/.style={draw, rounded corners=2pt, fill=#1, minimum width=4.6cm, minimum height=8mm, align=center, font=\small},
+    pal/.style={font=\small\itshape},
+    flecha/.style={-{Stealth[length=2mm]}, thick}]
+  \foreach \w/\p [count=\i] in {this/0{,}05, cream/0{,}10, smells/0{,}15, great/0{,}70} {
+    \node[pal] (w\i) at (\i*2.2, 0) {\w};
+    \node[est] (h\i) at (\i*2.2, 1.1) {$\mathbf{h}_{\i}$};
+    \node[pun] (a\i) at (\i*2.2, 2.4) {$a_{\i}$};
+    \node[pes] (p\i) at (\i*2.2, 3.5) {$\alpha_{\i} = \p$};
+    \draw[flecha] (w\i) -- (h\i);
+    \draw[flecha] (h\i) -- (a\i);
+    \draw[flecha] (a\i) -- (p\i);
+  }
+  \node[font=\scriptsize, anchor=east] at (1.3, 1.1) {LSTM};
+  \node[font=\scriptsize, anchor=east, align=right] at (1.3, 2.4) {$a_i = \mathbf{w}^\top\mathbf{h}_i + b$\\(\texttt{Linear(64, 1)})};
+  \node[font=\scriptsize, anchor=east] at (1.3, 3.5) {\textit{softmax}};
+  \draw[thick, decorate, decoration={brace, amplitude=5pt}] (1.6, 3.9) -- (9.4, 3.9);
+  \node[capa=teal!15] (d) at (5.5, 4.9) {Embedding de documento\\{\scriptsize $\mathbf{d} = \sum_i \alpha_i\,\mathbf{h}_i$}};
+  \node[capa=red!12, above=4mm of d] (y) {Dropout + Linear (salida): logits};
+  \draw[flecha] (d) -- (y);
+\end{tikzpicture}
+\caption{Atención sobre los estados de la LSTM (\texttt{resumen='atencion'} en \texttt{ej1/arquitecturas/rnn.py}). Cada
+estado $\mathbf{h}_i$ recibe una puntuación $a_i$ (una capa lineal que aprende la red); \textit{softmax} las convierte en
+pesos $\alpha_i$ que suman 1, y el documento es la suma de los estados ponderada por esos pesos. Los pesos del ejemplo son
+ilustrativos: la red puede aprender a fijarse en \textit{great} aunque la review fuera más larga.}
+\label{fig-atencion}
+\end{figure}
+
+
+\subsection{Clasificadores (\textit{classifiers.py})}
+\label{sec-impl-classifiers}
+
+\noindent Siguen el patrón del \texttt{SentimentClassifier} de la práctica 2: heredan de \texttt{ClassifierMixin} y
+\texttt{BaseEstimator}, en ese orden, y tienen \texttt{fit} y \texttt{predict}. Dentro de \texttt{fit} crean un
+\texttt{NeuralNetClassifier} de \textit{skorch}, que entrena la red por lotes, mide la pérdida en validación en cada época
+y aplica la parada temprana. Los dos usan:
+
+\begin{enumerate}
+    \item \textbf{Pesos de clase \texttt{balanced}}, como el mejor modelo de la práctica 2: \texttt{compute\_class\_weight}
+    calcula el peso de cada clase (inversamente proporcional a su frecuencia) y se pasa a la pérdida
+    (\texttt{CrossEntropyLoss(weight=...)}). Sin ellos, la red aprende a predecir casi todo positivo.
+    \item \textbf{Parada temprana} (\texttt{EarlyStopping(load\_best=True)}): se para cuando la pérdida en validación lleva
+    varias épocas sin mejorar y se queda con los pesos de la mejor época.
+    \item \textbf{Las clases como números:} \textit{PyTorch} necesita etiquetas enteras, así que \texttt{fit} guarda las
+    clases en \texttt{classes\_} y las convierte (negativas = 0, neutras = 1, positivas = 2); \texttt{predict} hace la
+    conversión contraria.
+    \item \textbf{GPU si la hay:} la constante \texttt{DISPOSITIVO} vale \texttt{'cuda'}, \texttt{'mps'} (Mac con Apple
+    Silicon) o \texttt{'cpu'}.
+\end{enumerate}
+
+\begin{enumerate}
+    \item \textbf{\texttt{EmbeddingClassifier(red, matriz, parametros)}:} recibe la clase de la red (\texttt{MLP} o
+    \texttt{RNN}), la matriz de embeddings y un diccionario con sus hiperparámetros (p.\,ej.
+    \texttt{\{'entrenable': True\}}), que \textit{skorch} le pasa al constructor de la red (\texttt{module\_\_entrenable}).
+    \texttt{fit(X, y, X\_val, y\_val)} recibe las matrices de índices del \texttt{Vectorizador} y usa
+    \texttt{X\_val, y\_val} para la parada temprana (\texttt{predefined\_split}).
+    \item \textbf{\texttt{BertClassifier(nombre='prajjwal1/bert-tiny', longitud=128, lr=0,0001)}:} ajuste fino de un BERT de
+    \textit{Hugging Face}. Recibe los textos tal cual: el tokenizador de BERT (\texttt{BertTokenizer}) los parte en
+    subpalabras, corta o rellena hasta 128 y devuelve \texttt{input\_ids} y \texttt{attention\_mask}. La red es
+    \texttt{RedBert}, un \texttt{nn.Module} con \texttt{BertForSequenceClassification}, que añade una capa de clasificación
+    sobre el \textit{token} \texttt{[CLS]}. Con \texttt{ignore\_mismatched\_sizes=True}, si el modelo ya traía una capa de
+    salida con otro número de clases (2 en el de SST-2), se sustituye por una nueva de 3.
+\end{enumerate}
+
+\noindent A diferencia de la práctica 2, no hay un \texttt{Pipeline} de \textit{Scikit-learn}: la matriz de embeddings
+depende del vocabulario, que solo se conoce tras ajustar el \texttt{Vectorizador} con el entrenamiento de cada
+\textit{fold}, así que el \texttt{Vectorizador} y la matriz se construyen en el script, una vez por \textit{fold}, y se pasan
+al clasificador. Los hiperparámetros de entrenamiento son:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+ & \texttt{EmbeddingClassifier} (MLP y RNN) & \texttt{BertClassifier} \\
+\midrule
+Optimizador y \textit{learning rate} & Adam, 0,001 & AdamW, se elige (tabla \ref{tab-busqueda}) \\
+Tamaño de lote & 64 & 32 \\
+Épocas (máximo) & 20 & 5 \\
+Paciencia de la parada temprana & 3 & 2 \\
+Longitud de la entrada & 100 palabras & 128 subpalabras \\
+\bottomrule
+\end{tabular}
+\caption{Hiperparámetros de entrenamiento (\textit{classifiers.py}). BERT usa un \textit{learning rate} y un número de
+épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla
+\ref{tab-busqueda}.}
+\label{tab-hiperparametros}
+\end{table}
+
+\subsection{Scripts de los ejercicios 1 y 2}
+\label{sec-impl-scripts}
+
+\begin{enumerate}
+    \item \textbf{\textit{ej1/pln\_p3\_7461\_07\_e1.py}:} tokeniza una vez cada corpus y, para cada embedding (GloVe y
+    Word2Vec) y cada corpus, llama a \texttt{evaluar()}. Para cada \textit{fold}, \texttt{evaluar()} separa la validación,
+    ajusta el \texttt{Vectorizador}, construye la matriz y entrena las configuraciones de \texttt{CONFIGURACIONES}:
+    \begin{enumerate}
+        \item MLP: embeddings congelados con la media, y entrenables con la media, el máximo o los dos.
+        \item RNN (siempre con embeddings entrenables): unidireccional o bidireccional, con el último estado o con atención.
+    \end{enumerate}
+    De cada modelo se elige la configuración con mejor F1 macro en validación y se mide en el test del \textit{fold}. En
+    total, 96 entrenamientos (2 embeddings $\times$ 2 corpus $\times$ 3 \textit{folds} $\times$ 8 configuraciones).
+    \item \textbf{\textit{ej2/pln\_p3\_7461\_07\_e2.py}:} con los mismos \textit{folds} y validación, ajusta los dos BERT de
+    \texttt{MODELOS} (sección \ref{sec-resultados-planteamiento}) con cada \textit{learning rate} de \texttt{TASAS}, y de
+    cada uno mide en test el que tiene mejor F1 macro en validación (36 entrenamientos). Si un modelo no se puede cargar, lo
+    anota y sigue con el siguiente.
+    \item \textbf{\textit{ej2/referencia\_p2.py}:} repite el mejor modelo de la práctica 2 (TF-IDF con unigramas y bigramas
+    y pesos \texttt{balanced}; \texttt{SGDClassifier} en \textit{Gift\_Cards} y \texttt{LogisticRegression} en
+    \textit{All\_Beauty}) con las mismas reviews, el mismo 90\,\% de entrenamiento y los mismos tokens que las redes. Es la
+    referencia de toda la comparación (sección \ref{sec-resultados-planteamiento}).
+    \item \textbf{Resultados:} los tres scripts guardan en un JSON (\textit{resultados\_e1.json}, \textit{resultados\_e2.json}
+    y \textit{resultados\_p2.json}), por cada modelo y \textit{fold}, las predicciones en test y el tiempo de entrenamiento;
+    los de las redes, también la pérdida de cada época, la configuración elegida y el F1 en validación de cada
+    configuración. Se guardan sobre la marcha, para no perder lo ya entrenado si algo falla.
+    \item \textbf{\textit{ej2/curva\_aprendizaje.py}:} curva de aprendizaje con el corpus entero (unas 150.000 reviews). Toma
+    el \textit{fold} 1 (unas 50.000 de test) y entrena TF-IDF, MLP y RNN con GloVe y BERT-tiny-SST2 con 10.000, 30.000,
+    60.000 y unas 100.000 reviews, con la configuración que más veces ganó en validación. Responde a si las redes mejorarían
+    con más datos (sección \ref{sec-resultados-analisis}).
+    \item \textbf{\textit{ej2/visualizar\_resultados.py}:} lee los tres JSON (no entrena nada) y genera las tablas
+    (\textit{tabla\_resultados.csv}, \textit{tabla\_resultados.tex} y \textit{tabla\_configuraciones.tex}, con el F1 en
+    validación de cada configuración) y, por corpus, las gráficas de F1 macro, F1 y \textit{accuracy} por clase, curvas de
+    pérdida y matrices de confusión. La P2 es un modelo más, en gris.
+    \item \textbf{\textit{ej2/analisis\_errores.py}:} con las predicciones de los tres JSON, calcula el F1 macro de cada
+    modelo por grupos de reviews (longitud, negación y adversativos; \textit{tabla\_errores.tex}), las reviews que fallan
+    todos y la votación (sección \ref{sec-resultados-analisis}).
+\end{enumerate}
+
+\newpage
+
+% ======================================================================
+\section{Vectorización de los textos}
+\label{sec-vectorizacion}
+
+\noindent \textbf{Resumen:} en la práctica 2 cada review era un vector disperso de pesos TF-IDF, uno por n-grama del
+vocabulario. Las redes del ejercicio 1 reciben, en cambio, la \textbf{secuencia de índices} de sus palabras, que la capa
+\texttt{Embedding} convierte en vectores densos preentrenados; BERT (ejercicio 2) usa su propio tokenizador de subpalabras.
+
+\subsection{Ejercicio 1: MLP y RNN}
+\label{sec-vectorizacion-e1}
+
+\noindent La vectorización la hacen \texttt{tokenizar()} y el \texttt{Vectorizador} (sección \ref{sec-impl-embeddings}),
+y la capa \texttt{Embedding} de cada red. La tabla \ref{tab-vectorizacion} sigue una review de ejemplo:
+
+\begin{enumerate}
+    \item \textbf{Limpieza:} el \textit{reader} de la práctica 2 quita el HTML y los emojis, reduce la puntuación y las
+    letras repetidas y normaliza los espacios.
+    \item \textbf{Tokenización:} se segmenta en párrafos, oraciones y palabras (\texttt{paras()}), se juntan todas las
+    palabras de la review en una lista y se pasan a minúsculas. Los signos de puntuación se mantienen como un
+    \textit{token} más (GloVe tiene vector para \textit{!} o \textit{?}, que también indican polaridad).
+    \item \textbf{Vocabulario} (\texttt{Vectorizador.fit()}): con las reviews de entrenamiento del \textit{fold}, cada
+    palabra que aparece al menos 2 veces recibe un índice, de la más a la menos frecuente, empezando en el 2. El 0 se reserva
+    para el relleno y el 1 para las palabras desconocidas. Se aprende solo con el entrenamiento, como el
+    \texttt{TfidfVectorizer} de la práctica 2: las palabras que solo aparecen en validación o en test pasan a ser
+    desconocidas, así que la evaluación no usa información del test.
+    \item \textbf{Secuencia de índices} (\texttt{Vectorizador.transform()}): cada palabra se sustituye por su índice y la
+    secuencia se ajusta a 100 posiciones: si es más larga se corta, y si es más corta se rellena con ceros al final. El
+    resultado es una matriz de enteros (reviews $\times$ 100).
+    \item \textbf{Vectores} (capa \texttt{Embedding}): dentro de la red, cada índice se sustituye por la fila
+    correspondiente de la matriz de embeddings (\texttt{matriz\_embeddings()}), que es el vector GloVe o Word2Vec de esa
+    palabra. Cada review pasa a ser una matriz (100 $\times$ 300), con ceros en el relleno. A partir de aquí, cada red la
+    reduce a un único vector (sección \ref{sec-embeddings-doc}).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lp{10cm}}
+\toprule
+Paso & Resultado \\
+\midrule
+Review original & \textit{Not worth the money!!! Card was declined.} \\
+Limpieza & \textit{Not worth the money! Card was declined.} \\
+Tokenización & \texttt{['not', 'worth', 'the', 'money', '!', 'card', 'was', 'declined', '.']} \\
+Índices & \texttt{[39, 427, 2, 92, 18, 5, 23, 1, 3, 0, 0, \dots, 0]} \quad (100 posiciones) \\
+Vectores & 100 vectores de 300 dimensiones: el de \textit{not}, el de \textit{worth}\dots, y ceros en el relleno \\
+\bottomrule
+\end{tabular}
+\caption{Vectorización de una review para el MLP y la RNN. Los índices son ilustrativos: dependen del vocabulario de cada
+\textit{fold}. \textit{declined} vale 1 (desconocida) si aparece menos de 2 veces en el entrenamiento.}
+\label{tab-vectorizacion}
+\end{table}
+
+\noindent La red recibe índices y no directamente los vectores por tres motivos: ocupan 300 veces menos memoria; con
+\texttt{entrenable=True} los vectores se pueden ajustar durante el entrenamiento, porque son pesos de la red; y el índice 0
+identifica el relleno, que el MLP excluye de la media y la RNN no llega a leer.
+
+\subsection{Ejercicio 2: BERT}
+\label{sec-vectorizacion-e2}
+
+\noindent BERT trae su propio vocabulario y su propio tokenizador (\texttt{BertTokenizer}, en \texttt{BertClassifier}), así
+que no se usa el \texttt{Vectorizador}:
+
+\begin{enumerate}
+    \item Recibe el texto ya limpio (\texttt{texts()} del \textit{reader}), sin separar en palabras.
+    \item Lo pasa a minúsculas y lo divide en \textbf{subpalabras} (WordPiece): las palabras frecuentes son un solo
+    \textit{token} y las poco frecuentes se parten en trozos que sí están en el vocabulario (los que continúan una palabra
+    empiezan por \texttt{\#\#}). Así casi no hay palabras desconocidas.
+    \item Añade los \textit{tokens} especiales \texttt{[CLS]} al principio (su vector final es el que usa la capa de
+    clasificación) y \texttt{[SEP]} al final, y ajusta la secuencia a 128 posiciones con \texttt{[PAD]}.
+    \item Devuelve dos matrices (reviews $\times$ 128): \texttt{input\_ids}, con el índice de cada subpalabra en el
+    vocabulario de BERT, y \texttt{attention\_mask}, con 1 en las posiciones reales y 0 en el relleno, para que la atención
+    lo ignore.
+\end{enumerate}
+
+\noindent La diferencia principal con el ejercicio 1 es que los vectores de BERT son \textbf{contextuales}: el vector de
+cada subpalabra depende del resto de la frase, y no se toman de una tabla fija como los de GloVe o Word2Vec.
+
+\newpage
+
+% ======================================================================
+\section{Embeddings de documento}
+\label{sec-embeddings-doc}
+
+\noindent \textbf{Resumen:} el MLP resume los embeddings de las palabras de cada review con su media, su máximo o los dos
+concatenados; la RNN, con el último estado oculto de la LSTM o con una atención sobre los estados de todas las palabras. Cuál
+de ellos es mejor se elige en validación (sección \ref{sec-resultados-planteamiento}).
+
+\begin{enumerate}
+    \item \textbf{De palabras a vectores:} cada review es una secuencia de índices (sección \ref{sec-impl-embeddings}) y
+    la capa \texttt{Embedding}, inicializada con GloVe o Word2Vec, la convierte en una matriz (100 $\times$ 300) con el
+    vector de cada palabra. Es la primera capa de las dos redes, así que el embedding de documento se calcula dentro del
+    modelo, como sugiere el enunciado.
+    \item \textbf{MLP: media de los embeddings de palabra.} Con la máscara $m_i = 1$ si la posición $i$ es una palabra y
+    $m_i = 0$ si es relleno:
+    \[
+        \mathbf{d} \;=\; \frac{\sum_{i=1}^{100} m_i\,\mathbf{e}_{w_i}}{\max\!\left(1,\, \sum_{i=1}^{100} m_i\right)}
+        \;\in\; \mathbb{R}^{300}
+    \]
+    Se usa la media y no la suma para que el vector no dependa de la longitud de la review, y la máscara para que el relleno
+    no la diluya. El $\max(1, \cdot)$ evita dividir entre 0 si una review se queda sin palabras.
+    \item \textbf{MLP: máximo de los embeddings de palabra.} En cada dimensión $k$ se toma el valor más alto de la review:
+    $d_k = \max_{i:\,m_i = 1} e_{w_i,k}$ (el relleno no cuenta). La media diluye una palabra muy marcada (\textit{terrible})
+    entre muchas neutras; el máximo la conserva. Con \texttt{media\_maximo} se concatenan los dos,
+    $[\mathbf{d}_{\text{media}}; \mathbf{d}_{\text{máx}}] \in \mathbb{R}^{600}$, y la red decide qué usar de cada uno.
+    \item \textbf{RNN: último estado oculto.} La LSTM recorre los embeddings de palabra en orden y su estado oculto final
+    $\mathbf{h}_n \in \mathbb{R}^{64}$ resume la review, teniendo en cuenta el orden de las palabras (p.\,ej. una negación
+    antes del adjetivo). En la versión bidireccional, el documento es
+    $[\overrightarrow{\mathbf{h}}_n;\,\overleftarrow{\mathbf{h}}_1] \in \mathbb{R}^{128}$. Toda la review tiene que caber
+    en ese vector, y en las largas la LSTM tiende a olvidar el principio.
+    \item \textbf{RNN: atención.} El documento es una media ponderada de los estados de todas las palabras
+    (figura \ref{fig-atencion}):
+    \[
+        a_i = \mathbf{w}^\top \mathbf{h}_i + b, \qquad
+        \alpha_i = \frac{m_i \exp(a_i)}{\sum_{j} m_j \exp(a_j)}, \qquad
+        \mathbf{d} = \sum_{i} \alpha_i\, \mathbf{h}_i
+    \]
+    La red aprende el vector $\mathbf{w}$, que puntúa cada palabra, y \textit{softmax} convierte las puntuaciones en pesos que
+    suman 1 (el relleno pesa 0). Así puede dar más peso a las palabras que deciden la clase, estén donde estén.
+    \item \textbf{Palabras sin vector preentrenado:} reciben un vector aleatorio. La tabla \ref{tab-cobertura} muestra que
+    son pocas, y menos con GloVe: Word2Vec distingue mayúsculas y, como los textos se pasan a minúsculas, pierde las palabras
+    que solo tiene con mayúscula (sobre todo nombres de marcas).
+    \item \textbf{Embeddings congelados o entrenables:} con \texttt{entrenable=True} los vectores se ajustan a la tarea,
+    incluidos los aleatorios de las palabras sin vector. En el MLP se prueban las dos opciones; en la RNN se usan siempre
+    entrenables, porque en la primera ejecución el MLP ganó con ellos en los 12 \textit{folds}.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Corpus & Vocabulario (entrenamiento) & GloVe & Word2Vec \\
+\midrule
+\textit{Gift\_Cards} & $\approx$ 6.200 palabras & 94,7--95,0\,\% & 90,2--90,7\,\% \\
+\textit{All\_Beauty} & $\approx$ 11.700 palabras & 92,1--92,3\,\% & 88,6--89,0\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Proporción del vocabulario de entrenamiento con vector preentrenado (mínimo y máximo de los 3 \textit{folds}).}
+\label{tab-cobertura}
+\end{table}
+
+\newpage
+
+% ======================================================================
+\section{Análisis de resultados de clasificación}
+\label{sec-resultados}
+
+\subsection{Planteamiento}
+\label{sec-resultados-planteamiento}
+
+\noindent Se comparan seis modelos neuronales en los dos corpus, con los mismos datos y \textit{folds} que la práctica 2:
+
+\begin{enumerate}
+    \item \textbf{FNN (MLP) y RNN (LSTM)}, cada uno con GloVe y con Word2Vec (ejercicio 1).
+    \item \textbf{BERT-tiny} (\texttt{prajjwal1/bert-tiny}): la versión más pequeña de BERT \cite{bert, bert-tiny}, con 2
+    capas, 128 dimensiones y 4,4 millones de parámetros, sin ningún entrenamiento de sentimiento.
+    \item \textbf{BERT-tiny-SST2} (\texttt{philschmid/tiny-bert-sst2-distilled}): el mismo modelo, ya ajustado para
+    sentimiento positivo/negativo con SST-2 \cite{sst2} (críticas de cine). Sirve para ver si ayuda partir de un modelo que
+    ya sabe de sentimiento. Se usan versiones pequeñas de BERT por coste: ajustar BERT-base (110 millones de parámetros) con
+    30.000 reviews por \textit{fold} no es viable en un ordenador personal.
+    \item \textbf{Referencia, TF-IDF (P2):} el mejor modelo de la práctica 2 en cada corpus (TF-IDF con unigramas y
+    bigramas, sin reducción y pesos \texttt{balanced}; \texttt{SGDClassifier} en \textit{Gift\_Cards} y
+    \texttt{LogisticRegression} en \textit{All\_Beauty}), repetido en las mismas condiciones que las redes: mismas reviews,
+    mismo 90\,\% de entrenamiento y mismos tokens, sin lematizar (\textit{ej2/referencia\_p2.py}). Así la comparación es
+    exacta y de la P2 se tienen también las predicciones de cada review. En la práctica 2, con lemas y el \textit{fold}
+    entero, daba un F1 macro de 0,635 y 0,706.
+\end{enumerate}
+
+\noindent Las conclusiones valen para modelos neuronales \textbf{pequeños}, los que se pueden ajustar en un ordenador
+personal con 3 \textit{folds} y 2 corpus: un MLP de una capa, una LSTM de 64 unidades y BERT de 2 capas. No se han probado
+modelos grandes (BERT-base, con 110 millones de parámetros, o modelos de lenguaje actuales), que podrían dar otro resultado.
+
+\noindent \textbf{Búsqueda de hiperparámetros.} En cada \textit{fold}, cada configuración se entrena con el 90\,\% del
+entrenamiento y se mide en la validación (el 10\,\% restante); la configuración con mejor F1 macro en validación es la que
+se evalúa en el test, que no se usa para nada más. Como pide el enunciado, la búsqueda no es exhaustiva: no es una rejilla,
+sino un conjunto pequeño de valores, cada uno elegido para responder a una pregunta del análisis (tabla
+\ref{tab-busqueda}). Lo demás se fija con valores justificados por los datos o por la práctica 2.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.4cm}X}
+\toprule
+Hiperparámetro & Valores & Por qué \\
+\midrule
+\multicolumn{3}{l}{\textit{Se eligen en validación}} \\
+\midrule
+MLP: embeddings & congelados, entrenables & GloVe y Word2Vec no son del dominio (Wikipedia y noticias): ¿compensa
+ajustarlos, aunque sean 2--3,5 millones de parámetros más? \\
+MLP: resumen & media, máximo, media y máximo & Es el embedding de documento: la media diluye una palabra muy marcada entre
+muchas neutras; el máximo la conserva. Solo con entrenables (con congelados, la media). \\
+RNN: dirección & uni- o bidireccional & ¿Ayuda leer también de derecha a izquierda (p.\,ej. una negación detrás del
+adjetivo)? \\
+RNN: resumen & último estado, atención & En la primera ejecución, las redes perdían más en las reviews largas: el último
+estado tiende a olvidar el principio, y la atención usa todas las palabras. \\
+BERT: \textit{learning rate} & 5e-5, 1e-4, 2e-4 & Es el hiperparámetro que más influye en el ajuste fino: grande, se pierde
+lo preentrenado; pequeño, apenas aprende en 5 épocas. El valor habitual y uno a cada lado. \\
+\midrule
+\multicolumn{3}{l}{\textit{Se fijan}} \\
+\midrule
+RNN: embeddings & entrenables & En la primera ejecución, el MLP ganó con ellos en los 12 \textit{folds}. \\
+Longitud & 100 palabras; 128 subpalabras & Cubre la review entera en el 98\,\% (\textit{Gift\_Cards}) y el 93\,\%
+(\textit{All\_Beauty}) de los casos; el percentil 90 es de 42 y 82 palabras. \\
+Tamaño de las redes & 128 neuronas; 64 unidades & Con unas 30.000 reviews, las redes ya sobreajustan en 1--3 épocas: más
+capacidad no ayuda. \\
+\textit{Dropout} & 0,5 (MLP); 0,3 (RNN) & Valores habituales; además, la parada temprana controla el sobreajuste. \\
+Optimizador & Adam, 0,001; lote 64 & Valores por defecto de Adam; la parada temprana compensa un \textit{learning rate}
+algo alto o bajo. \\
+Épocas & parada temprana & Se decide en cada entrenamiento con la pérdida de validación. \\
+Pesos de clase, métrica & \texttt{balanced}, F1 macro & De la práctica 2, donde los pesos fueron con diferencia lo que más
+influía. \\
+\bottomrule
+\end{tabularx}
+\caption{Hiperparámetros: los que se eligen en validación en cada \textit{fold} y los que se fijan, con el motivo.}
+\label{tab-busqueda}
+\end{table}
+
+\noindent En total son 8 configuraciones por embedding en el ejercicio 1 (96 entrenamientos) y 3 \textit{learning rates}
+por modelo en el ejercicio 2 (36 entrenamientos).
+
+\noindent Como en la práctica 2, la métrica principal es el F1 macro, porque con clases tan desbalanceadas la
+\textit{accuracy} premia predecir casi todo positivo. Todo se ejecutó con GPU. \pendiente{tiempos de ejecución de cada
+script}
+
+\subsection{Resultados}
+\label{sec-resultados-tabla}
+
+\noindent \pendiente{regenerar las tablas y figuras de esta sección con la nueva ejecución (las actuales son de la primera:
+RNN con embeddings congelados y sin atención, BERT sin elegir el \textit{learning rate} y la P2 de la práctica 2).}
+
+\input{../resultados/tabla_resultados.tex}
+
+\IfFileExists{../resultados/tabla_configuraciones.tex}{\input{../resultados/tabla_configuraciones.tex}}{\noindent
+\pendiente{tabla de configuraciones (\textit{tabla\_configuraciones.tex}): F1 en validación de cada configuración y cuántas
+veces se eligió.}}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../resultados/f1_macro_Gift_Cards.png}
+        \caption{\textit{Gift\_Cards}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../resultados/f1_macro_All_Beauty.png}
+        \caption{\textit{All\_Beauty}}
+    \end{subfigure}
+    \caption{F1 macro en test de cada modelo (media $\pm$ desviación de los 3 \textit{folds}), junto al mejor modelo de la
+    práctica 2.}
+    \label{fig-f1-macro}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../resultados/f1_por_clase_Gift_Cards.png}
+        \caption{\textit{Gift\_Cards}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../resultados/f1_por_clase_All_Beauty.png}
+        \caption{\textit{All\_Beauty}}
+    \end{subfigure}
+    \caption{F1 en test de cada clase y modelo (media de los 3 \textit{folds}).}
+    \label{fig-f1-clase}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../resultados/matrices_confusion_All_Beauty.png}
+    \caption{Matrices de confusión en \textit{All\_Beauty} (suma de los 3 \textit{folds}, en \% de cada clase real).}
+    \label{fig-confusion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../resultados/curvas_loss_All_Beauty.png}
+    \caption{Pérdida de entrenamiento y de validación por época en \textit{All\_Beauty} (\textit{fold} 1). La línea
+    discontinua marca la época con la que se queda la parada temprana.}
+    \label{fig-loss}
+\end{figure}
+
+\subsection{Análisis}
+\label{sec-resultados-analisis}
+
+\noindent \pendiente{rehacer el análisis con la nueva ejecución. Los números de esta sección son de la primera ejecución.}
+
+\noindent Además de la tabla \ref{tab-resultados}, el script \textit{ej2/analisis\_errores.py} analiza los errores review a
+review. Como la práctica 2 solo guardó métricas, repite su mejor modelo (TF-IDF con bigramas y pesos \texttt{balanced}) en
+los mismos \textit{folds} y con los mismos tokens que el ejercicio 1. Esta réplica, sin lematizar, da un F1 macro de 0,656 en
+\textit{Gift\_Cards} y 0,713 en \textit{All\_Beauty}, algo más que la práctica 2 con lemas (0,635 y 0,706).
+
+\subsubsection{Comparación con la práctica 2}
+
+\noindent \textbf{Resumen:} ningún modelo neuronal supera al modelo lineal con TF-IDF, ni en F1 macro ni en ninguna clase.
+
+\begin{enumerate}
+    \item \textbf{F1 macro:} el mejor modelo neuronal se queda a 1,4 puntos en \textit{Gift\_Cards} (0,621 de
+    BERT-tiny-SST2 frente a 0,635) y a 1,9 en \textit{All\_Beauty} (0,687 de RNN + Word2Vec frente a 0,706). Frente a la
+    réplica sin lematizar, la distancia es de 3,5 y 2,6 puntos.
+    \item \textbf{Por clase} (tabla \ref{tab-resultados}): la práctica 2 gana en las tres clases. La diferencia más grande
+    está en las neutras (0,273 frente a 0,248 del mejor modelo neuronal en \textit{Gift\_Cards}, y 0,513 frente a 0,485 en
+    \textit{All\_Beauty}); en las negativas y las positivas es de 0,1 a 1,4 puntos.
+    \item \textbf{En las neutras, los modelos neuronales aciertan más, pero con menos precisión} (tabla
+    \ref{tab-neutras}): el \textit{recall} es casi siempre mayor que en la práctica 2, pero la precisión baja de 0,21 a
+    0,15--0,18 en \textit{Gift\_Cards} y de 0,45 a 0,36--0,41 en \textit{All\_Beauty}. Predicen «neutra» más veces, sobre
+    todo en positivas, y el F1 baja.
+    \item \textbf{Cometen los mismos errores que la práctica 2, no otros:} la réplica y el mejor modelo neuronal coinciden
+    en el 90\,\% de las reviews de \textit{Gift\_Cards} y el 84\,\% de \textit{All\_Beauty} ($\kappa$ de Cohen de 0,63 y
+    0,69). Si se combinan los 7 modelos por votación, el F1 macro (0,643 y 0,708) queda por debajo de la réplica sola: los
+    modelos neuronales no aportan nada que TF-IDF no tenga.
+    \item \textbf{Coste:} el modelo lineal entrena en unos 10 segundos en CPU; los neuronales, entre 6 segundos (MLP) y más
+    de un minuto (RNN) por configuración y \textit{fold}, con GPU, y además necesitan descargar los embeddings (400 MB y
+    1,6 GB) o el modelo preentrenado.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{\textit{Gift\_Cards}} & \multicolumn{2}{c}{\textit{All\_Beauty}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Modelo & Precisión & \textit{Recall} & Precisión & \textit{Recall} \\
+\midrule
+MLP + GloVe     & 0,15 & 0,54 & 0,39 & 0,60 \\
+RNN + GloVe     & 0,15 & 0,47 & 0,39 & 0,60 \\
+MLP + Word2Vec  & 0,16 & 0,52 & 0,39 & 0,63 \\
+RNN + Word2Vec  & 0,15 & 0,53 & 0,41 & 0,60 \\
+BERT-tiny       & 0,17 & 0,46 & 0,36 & 0,67 \\
+BERT-tiny-SST2  & 0,18 & 0,41 & 0,40 & 0,56 \\
+\midrule
+Práctica 2      & 0,21 & 0,38 & 0,45 & 0,59 \\
+\bottomrule
+\end{tabular}
+\caption{Precisión y \textit{recall} de la clase neutra en test (3 \textit{folds} juntos). Los de la práctica 2 salen de
+su matriz de confusión.}
+\label{tab-neutras}
+\end{table}
+
+\subsubsection{Por qué no se mejora a la práctica 2}
+
+\noindent \textbf{Resumen:} hay pocos datos para una red, sobre todo de neutras; las reviews largas se recortan; los modelos
+son pequeños y los embeddings no son del dominio; y TF-IDF con bigramas ya captura casi todo lo que decide la clase.
+
+\begin{enumerate}
+    \item \textbf{Pocos datos, sobre todo de neutras.} \pendiente{conclusión de la curva de aprendizaje (figura
+    \ref{fig-curva}): si las redes suben más que TF-IDF con 60.000 y 100.000 reviews.} Cada red entrena con unas 30.000
+    reviews, de las que solo unas
+    1.000 son neutras en \textit{Gift\_Cards} y 4.200 en \textit{All\_Beauty}. Con tan pocos ejemplos, un modelo lineal
+    sobre TF-IDF aprende bien, pero una red con millones de parámetros sobreajusta enseguida (apartado
+    \ref{sec-analisis-entrenamiento}). Hay margen con más datos: con todas las reviews (unas 150.000), el modelo lineal de la
+    práctica 2 sube 1 o 2 puntos (de 0,631 a 0,648 en \textit{Gift\_Cards} y de 0,706 a 0,718 en \textit{All\_Beauty}, con
+    \texttt{LogisticRegression}), y una red debería ganar más.
+    \item \textbf{Las reviews largas se recortan.} Las redes solo ven los primeros 100 tokens (128 subpalabras en BERT), y
+    es donde más pierden frente a TF-IDF, que usa la review entera (tabla \ref{tab-errores}). Con más de 100 tokens, el mejor
+    modelo neuronal se queda a 3,9 puntos en \textit{Gift\_Cards} y a 8,5 en \textit{All\_Beauty}; con 10 tokens o menos,
+    a 1,8 y 1,9 puntos. Afecta a pocas reviews (el 2\,\% y el 7\,\%), así que explica solo una parte.
+    \item \textbf{Modelos pequeños.} BERT-tiny tiene 2 capas de 128 dimensiones (4,4 millones de parámetros, frente a los
+    110 de BERT-base), la LSTM 64 unidades y el MLP una capa oculta de 128. Son los que caben en un ordenador personal con
+    tres \textit{folds} y dos corpus, pero tienen poca capacidad para aprovechar el contexto.
+    \item \textbf{Embeddings de otro dominio.} GloVe se entrenó con Wikipedia y Word2Vec con noticias, no con reviews:
+    congelados, el MLP pierde entre 1,6 y 7,5 puntos de F1 en validación. Para adaptarlos hay que entrenarlos, y entonces son
+    entre 1,9 y 3,5 millones de parámetros más (vocabulario $\times$ 300) que ajustar con las mismas 30.000 reviews.
+    \item \textbf{Menos entrenamiento y menos ajuste que en la práctica 2.} El 10\,\% del entrenamiento se reserva para la
+    validación y la parada temprana, y solo se buscan dos configuraciones por modelo. La práctica 2 entrenaba con el
+    \textit{fold} entero y elegía entre decenas de configuraciones.
+    \item \textbf{TF-IDF con bigramas ya captura lo que decide la clase.} La mitad de las reviews de \textit{Gift\_Cards}
+    tiene 10 tokens o menos (mediana 10; 22 en \textit{All\_Beauty}), y la clase la deciden unas pocas palabras y bigramas
+    (\textit{love}, \textit{not work}, \textit{but}...). Los bigramas también recogen la negación: en las reviews con
+    negación, la réplica sigue ganando por 6 y 3 puntos.
+\end{enumerate}
+
+\IfFileExists{../resultados/curva_aprendizaje.png}{
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../resultados/curva_aprendizaje.png}
+    \caption{Curva de aprendizaje: F1 macro en test (\textit{fold} 1 del corpus entero, unas 50.000 reviews) según el número
+    de reviews de entrenamiento y validación (\textit{ej2/curva\_aprendizaje.py}). Con unas 30.000 se está en las condiciones
+    de los ejercicios 1 y 2.}
+    \label{fig-curva}
+\end{figure}}{\noindent \pendiente{figura de la curva de aprendizaje (\textit{curva\_aprendizaje.png}).}\phantomsection\label{fig-curva}}
+
+\input{../resultados/tabla_errores.tex}
+
+\subsubsection{Análisis de errores}
+
+\noindent \textbf{Resumen:} los errores se concentran en las reviews con opiniones mixtas, y una parte no tiene solución
+porque la etiqueta (las estrellas) no coincide con el texto.
+
+\begin{enumerate}
+    \item \textbf{Las opiniones mixtas son las más difíciles} (tabla \ref{tab-errores}): con un conector adversativo
+    (\textit{but}, \textit{however}...), el F1 macro baja entre 5 y 13 puntos en todos los modelos. Son el 7\,\% de las
+    reviews de \textit{Gift\_Cards} y el 25\,\% de las de \textit{All\_Beauty}.
+    \item \textbf{La confusión principal es positiva $\leftrightarrow$ neutra} (figura \ref{fig-confusion}): casi nunca
+    se confunden positivas con negativas (2--5\,\%), pero entre el 12 y el 18\,\% de las positivas acaban como neutras. Como
+    hay unas 5 veces más positivas que neutras (26 veces en \textit{Gift\_Cards}), esos errores llenan la clase neutra de
+    falsos positivos.
+    \item \textbf{Hay un techo puesto por los datos.} El 3,6\,\% de las reviews de \textit{Gift\_Cards} y el 8,1\,\% de
+    \textit{All\_Beauty} las fallan los 7 modelos; en las neutras, el 24\,\% y el 15\,\%. Muchas son etiquetas que no
+    coinciden con el texto o que dependen de cómo puntúa cada cliente. Por ejemplo, en \textit{All\_Beauty}:
+    \begin{itemize}
+        \item \textit{«loved the vibrant colors and uv glow.»}: neutra, y todos predicen positiva.
+        \item \textit{«the open and close system is bad»}: neutra, y todos predicen negativa.
+        \item \textit{«came as stated. not super high quality but good for the price.»}: positiva (4 o 5 estrellas), y
+        todos predicen neutra.
+        \item \textit{«the spray is better not very happy with the roller style.»}: negativa (1 estrella), y todos
+        predicen neutra.
+    \end{itemize}
+    \item \textbf{Los modelos neuronales se equivocan de forma algo distinta entre sí:} votando, los 6 juntos llegan a
+    0,633 y 0,700, 1,2 y 1,3 puntos más que el mejor de ellos por separado. Aun así, no alcanzan a la práctica 2.
+\end{enumerate}
+
+\subsubsection{Comparación entre los modelos neuronales}
+
+\noindent \textbf{Resumen:} las diferencias entre los seis son de 1 o 2 puntos, casi siempre dentro de la desviación entre
+\textit{folds}; el MLP da lo mismo que el resto por mucho menos coste.
+
+\begin{enumerate}
+    \item \pendiente{MLP: media frente a máximo frente a los dos (tabla \ref{tab-configuraciones}).}
+    \item \pendiente{RNN: último estado frente a atención, sobre todo en las reviews largas (tabla \ref{tab-errores}).}
+    \item \pendiente{BERT: qué \textit{learning rate} gana y cuánto cambia el F1 entre ellos.}
+    \item \pendiente{RNN con embeddings entrenables frente a la primera ejecución (congelados).}
+    \item \textbf{MLP frente a RNN:} empatan en F1 macro (diferencias de 0,003 a 0,013), y el MLP entrena unas 10 veces más
+    rápido (6--7 s frente a 47--80 s). El orden de las palabras solo ayuda algo en las reviews de 31 a 100 tokens, con
+    negación o con adversativos de \textit{All\_Beauty}, donde RNN + Word2Vec es el mejor modelo neuronal (0,699, 0,670 y
+    0,613). Son una minoría, y en las cortas, que son la mayoría, el orden no aporta. Con más de 100 tokens, la RNN es la
+    que más pierde (0,430 con GloVe en \textit{Gift\_Cards}): le cuesta recordar el principio de secuencias largas.
+    \item \textbf{Promediar no pierde la negación:} en \textit{Gift\_Cards}, el MLP es mejor que la RNN en las reviews con
+    negación (0,599 frente a 0,566 con GloVe), y en \textit{All\_Beauty} la RNN solo gana por 0,2 y 2 puntos. Con los
+    embeddings entrenables, \textit{not} o \textit{never} acaban llevando por sí solas el peso de lo negativo.
+    \item \textbf{GloVe frente a Word2Vec:} empatan (diferencias de 0,01 como mucho), aunque GloVe cubre entre 3 y 5 puntos
+    más del vocabulario (tabla \ref{tab-cobertura}). Al entrenar los embeddings, los vectores iniciales importan poco.
+    \item \textbf{Embeddings congelados frente a entrenables:} entrenables gana en los 12 \textit{folds}, con entre 1,6 y
+    7,5 puntos más de F1 en validación. Es la decisión que más pesa del ejercicio 1.
+    \item \textbf{LSTM unidireccional frente a bidireccional:} la bidireccional gana en 7 de 12 \textit{folds} (5 de los 6
+    de \textit{Gift\_Cards}, y solo 2 de 6 en \textit{All\_Beauty}), con diferencias de 1 o 2 puntos. No hay una ganadora
+    clara.
+    \item \textbf{BERT:} es el mejor modelo neuronal en \textit{Gift\_Cards}, sobre todo en las reviews cortas (0,554
+    frente a 0,529--0,538 con 10 tokens o menos), y en \textit{All\_Beauty} empata con el resto. Tarda lo mismo que la RNN
+    (45--60 s), sin contar la tokenización.
+    \item \textbf{BERT-tiny-SST2 frente a BERT-tiny:} partir de un modelo ya ajustado a sentimiento mejora 0,7 puntos en
+    \textit{Gift\_Cards} y nada en \textit{All\_Beauty}. Donde más ayuda es en las opiniones mixtas (+5 puntos en
+    \textit{Gift\_Cards} y +2,4 en \textit{All\_Beauty}), pero predice menos neutras (\textit{recall} 0,41 frente a 0,46 y
+    0,56 frente a 0,67): SST-2 solo distingue positivo de negativo.
+\end{enumerate}
+
+\subsubsection{Comparación entre corpus}
+
+\begin{enumerate}
+    \item \textbf{\textit{All\_Beauty} se clasifica mejor que \textit{Gift\_Cards}} con todos los modelos (unos 7 puntos de
+    F1 macro), igual que en el anexo de la práctica 2. Sus reviews son más largas (mediana de 22 tokens frente a 10), hablan
+    del producto y tienen 4 veces más neutras (14\,\% frente a 3\,\%).
+    \item \textbf{La mejora viene de las neutras:} su F1 pasa de 0,23--0,25 a 0,46--0,49. El de las negativas sube
+    2--5 puntos y el de las positivas baja 4--5, porque hay más neutras con las que confundirlas. El límite de las neutras lo ponen sobre todo los datos, no el modelo.
+    \item \textbf{En \textit{Gift\_Cards}, las positivas son muy cortas} (mediana de 9 tokens, frente a 30 de las negativas
+    y 28 de las neutras): la longitud ya separa bastante las clases, y por eso el F1 de las positivas es de 0,93 a 0,95 en
+    todos los modelos.
+\end{enumerate}
+
+\subsubsection{Entrenamiento y selección de hiperparámetros}
+\label{sec-analisis-entrenamiento}
+
+\begin{enumerate}
+    \item \textbf{Sobreajuste rápido} (figura \ref{fig-loss}): la pérdida de entrenamiento baja en todas las épocas, pero
+    la de validación empieza a subir enseguida. La mejor época es la 1 o la 2 en el MLP, la 2 o la 3 en BERT y entre la 3 y
+    la 9 en la RNN. Al final, la pérdida de entrenamiento (0,40--0,49) queda muy por debajo de la mejor de validación
+    (0,63--0,69). Sin la parada temprana, todos los modelos memorizarían el entrenamiento.
+    \item \textbf{La validación es fiable:} en el ejercicio 1, el F1 macro de la configuración elegida en validación y su
+    F1 en test se diferencian en menos de 0,01 en todos los casos. Elegir con el 10\,\% del entrenamiento no introduce sesgo.
+    \item \textbf{Estabilidad:} la desviación entre \textit{folds} es de 0,003 a 0,015 en F1 macro, del orden de las
+    diferencias entre modelos neuronales. Por eso esas diferencias no son concluyentes, y la distancia a la práctica 2 (1,4 y 1,9
+    puntos) sí.
+\end{enumerate}
+
+\newpage
+
+% ======================================================================
+\section{Extracción de opiniones sobre aspectos}
+\label{sec-ej3}
+
+\noindent \textbf{Resumen:} para cada producto, \textit{ej3/pln\_p3\_7461\_07\_e3.py} construye automáticamente un prompt con
+la información del corpus y unas reviews de cada polaridad, y \texttt{llama3.2} devuelve un JSON con los aspectos del
+producto, su polaridad y fragmentos de las reviews como evidencia.
+
+\subsection{Enfoque}
+\label{sec-ej3-enfoque}
+
+\begin{enumerate}
+    \item \textbf{Tarea:} extracción de opiniones sobre aspectos (opción 3b), sobre \textit{All\_Beauty}, porque sus reviews
+    hablan del producto (en \textit{Gift\_Cards} casi todas hablan del envío o del canje). Se eligió frente al resumen porque
+    una salida estructurada con evidencias se puede comprobar contra las reviews.
+    \item \textbf{LLM:} \texttt{llama3.2} (3.000 millones de parámetros) ejecutado en local con \textit{Ollama}, con
+    temperatura 0 para que la respuesta sea siempre la misma.
+    \item \textbf{Método de \textit{prompting}:} \textit{zero-shot} (sin ejemplos resueltos), con un prompt estructurado:
+    instrucciones, datos del producto sacados del corpus y reviews agrupadas por polaridad.
+    \item \textbf{Salida estructurada:} a \textit{Ollama} se le pasa un esquema JSON (\texttt{format=ESQUEMA}) que la
+    respuesta tiene que cumplir: una lista de como mucho 10 aspectos, cada uno con su nombre, tipo (\texttt{feature} o
+    \texttt{usage context}), polaridad (\texttt{positive}, \texttt{negative} o \texttt{mixed}) y como mucho 3 evidencias, y
+    un resumen. Con solo pedir JSON (\texttt{format='json'}), el modelo a veces entraba en bucle repitiendo aspectos y no
+    terminaba; también se limita la respuesta a 2.048 \textit{tokens} y, si aun así queda cortada, se guarda el texto y se
+    sigue con el siguiente producto.
+\end{enumerate}
+
+\subsection{Construcción del prompt}
+\label{sec-ej3-prompt}
+
+\begin{enumerate}
+    \item \textbf{Elección de los productos:} se agrupan las reviews por producto (\texttt{parent\_asin}) y se eligen los 3
+    con más reviews que tengan al menos 2 de cada clase, para que haya opiniones enfrentadas.
+    \item \textbf{\texttt{construir\_prompt(asin, reviews)}:} une, en este orden:
+    \begin{enumerate}
+        \item \textbf{Instrucciones} (constante \texttt{INSTRUCCIONES}): el papel del modelo (sistema de minería de opinión),
+        la tarea, ejemplos de aspectos de cada tipo (características como olor, textura o precio, y contextos de uso como
+        tipo de piel o situación), el formato JSON y la orden de copiar las evidencias literalmente sin inventar aspectos.
+        \item \textbf{Datos del producto}, calculados con la información de las prácticas 1 y 2: número de reviews,
+        reparto por polaridad (las etiquetas del corpus) y puntuación media.
+        \item \textbf{Reviews de cada polaridad:} 5 positivas, 5 neutras y 5 negativas elegidas al azar (semilla 42), cada
+        una con sus estrellas, su título y su texto ya limpio por el \textit{reader}, cortado a 600 caracteres.
+    \end{enumerate}
+    \item \textbf{Salidas:} el prompt (\textit{prompt\_<producto>.txt}) y la respuesta (\textit{aspectos\_<producto>.json})
+    se guardan en \textit{resultados/e3/}. Además, el script comprueba cuántas evidencias aparecen literalmente en las
+    reviews del prompt: si una no aparece, el modelo se la ha inventado.
+\end{enumerate}
+
+\begin{figure}[H]
+\begin{tcolorbox}[colback=black!3, colframe=black!25, boxrule=0.5pt, left=4pt, right=4pt, top=2pt, bottom=2pt]
+\scriptsize
+\begin{verbatim}
+You are an opinion mining system. Below are customer reviews of one beauty product,
+grouped by polarity. Identify the aspects customers talk about: product features (e.g. scent,
+texture, packaging, price, size, effectiveness, durability) and usage contexts (e.g. type of user,
+skin or hair type, situation of use).
+Answer ONLY with a JSON object with this format: { "aspects": [...], "summary": "..." }
+Copy the evidence fragments literally from the reviews. Do not invent aspects that are not in them.
+
+PRODUCT: B0BM4GX6TT
+Number of reviews: 366 (positive: 268, neutral: 51, negative: 47)
+Average rating: 4.0 / 5
+
+=== POSITIVE REVIEWS ===
+- [5 stars] Great color: I used this on my eyebrows and I absolutely love the outcome. I no longer ...
+- [5 stars] Great!: So easy to use! Doesn't hurt or burn, lasts about 5 to 6 weeks on my eyebrows! ...
+  ...
+=== NEUTRAL REVIEWS ===
+- [3 stars] Disappointed: This product is easy to use. However, the tint only last a day or so ...
+  ...
+=== NEGATIVE REVIEWS ===
+  ...
+\end{verbatim}
+\end{tcolorbox}
+\caption{Estructura del prompt para uno de los productos (resumido; el completo está en
+\textit{resultados/e3/prompt\_B0BM4GX6TT.txt}).}
+\label{fig-prompt}
+\end{figure}
+
+\subsection{Resultados}
+\label{sec-ej3-resultados}
+
+\noindent Los tres productos elegidos son, a juzgar por sus reviews, una toalla exfoliante para el cuerpo
+(\texttt{B085BB7B1M}, 431 reviews), un tinte de cejas (\texttt{B0BM4GX6TT}, 366) y un pulverizador de agua para el pelo
+y las plantas (\texttt{B07C533XCW}, 310). La tabla \ref{tab-aspectos} muestra la respuesta para el tinte de cejas.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Aspecto (tipo) & Polaridad & Evidencia \\
+\midrule
+\textit{effectiveness} (\textit{feature}) & positiva & \textit{«A little dark at first but the color mellows after a
+day or so and stays quite awhile.»} \\
+\textit{ease of use} (\textit{feature}) & positiva & \textit{«So easy to use! Doesn't hurt or burn, lasts about 5 to 6 weeks
+on my eyebrows!»} \\
+\textit{duration of effect} (\textit{feature}) & positiva & \textit{«The tint lasts about 10 days, more if you apply it
+darker at first.»} \\
+\textit{packaging} (\textit{feature}) & negativa & \textit{«The capsules over time fused a little thus hard to pull
+apart.»} \\
+\textit{skin irritation} (\textit{feature}) & negativa & \textit{«it irritated my skin and stained it badly.»} \\
+\textit{skin type} (\textit{usage context}) & negativa & \textit{«My mom did the test on her arm and woke up with the area
+red \& puffy.»} \\
+\midrule
+\multicolumn{3}{p{0.95\textwidth}}{\textbf{Resumen:} \textit{«The product is generally well-liked for its ease of use,
+effectiveness, and natural color, but some users experience skin irritation, packaging issues, and inconsistent color
+quality.»}} \\
+\bottomrule
+\end{tabularx}
+\caption{Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en
+\textit{resultados/e3/aspectos\_B0BM4GX6TT.json}).}
+\label{tab-aspectos}
+\end{table}
+
+\begin{enumerate}
+    \item \textbf{Aspectos:} el modelo devuelve entre 9 y 10 aspectos por producto, y los principales coinciden con lo que
+    se lee en las reviews: en la toalla exfoliante, la exfoliación, lo rápido que se seca y lo que estira (positivos) y el
+    olor, el tamaño y el color (negativos); en el tinte, la facilidad de uso y el efecto (positivos) y la irritación y el
+    envase (negativos).
+    \item \textbf{Evidencias:} 43 de las 45 aparecen literalmente en las reviews (96\,\%). Las otras dos no son inventadas,
+    sino copias casi exactas con una palabra cambiada (\textit{combing} $\to$ \textit{combining}; \textit{does do the job}
+    $\to$ \textit{does the job}). El esquema JSON y la instrucción de copiar literalmente evitan las alucinaciones.
+    \item \textbf{Errores} (revisión manual de los tres JSON):
+    \begin{enumerate}
+        \item Algunas evidencias son literales pero no justifican el aspecto: en el tinte, la evidencia del precio habla del
+        color natural y la del tamaño, de que quedaban 5 cápsulas.
+        \item Una misma evidencia se usa para dos aspectos (\textit{type of user} y \textit{skin type}, la reacción alérgica).
+        \item Algún aspecto con el tipo equivocado: el precio aparece una vez como contexto de uso.
+        \item \textbf{La lista de ejemplos del prompt sesga la respuesta:} en el pulverizador, los aspectos salen en el mismo
+        orden y con los mismos nombres que los ejemplos de las instrucciones (\textit{scent, texture, packaging, price, size,
+        effectiveness, durability, type of user, situation of use}), y el olor aparece con una evidencia que no habla de
+        olor. En cambio, el problema principal del producto, que deja de funcionar a las pocas semanas (la mitad de las
+        reviews negativas del prompt), solo aparece como durabilidad \textit{mixed} y con una evidencia sobre el moho. Habría
+        que dar los ejemplos de forma más genérica, o no darlos.
+    \end{enumerate}
+    \item \textbf{Modelo:} se probó también \texttt{qwen3.5:9b}, más grande. Con \texttt{format='json'} se quedó en bucle en
+    el segundo producto, lo que llevó a usar el esquema JSON. Con el esquema, \texttt{llama3.2} es suficiente.
+\end{enumerate}
+
+\newpage
+
+% ======================================================================
+\section{Conclusiones}
+\label{sec-conclusiones}
+
+\begin{enumerate}
+    \item Con el mismo corpus y los mismos \textit{folds}, los modelos neuronales (MLP, LSTM y BERT pequeños) se quedan a
+    1,4 y 1,9 puntos de F1 macro del modelo lineal con TF-IDF de la práctica 2, y por debajo en las tres clases. Cometen
+    casi los mismos errores, así que combinarlos con él tampoco mejora.
+    \item Las causas: pocos datos para una red (unas 1.000 neutras de entrenamiento en \textit{Gift\_Cards}), reviews
+    largas recortadas a 100 tokens, modelos pequeños y embeddings de otro dominio. Para reviews cortas, TF-IDF con bigramas
+    sigue siendo una base muy difícil de superar, y mucho más barata. La conclusión es para modelos pequeños: no se han
+    probado modelos grandes, como BERT-base, que podrían superarla.
+    \item Entre los modelos neuronales, las diferencias están dentro de la desviación entre \textit{folds}: el MLP con
+    embeddings entrenables iguala a la LSTM siendo 10 veces más rápido, GloVe y Word2Vec empatan, y BERT solo destaca en
+    \textit{Gift\_Cards}. Lo que más pesa es entrenar los embeddings.
+    \item El problema principal sigue siendo la clase neutra, que todos los modelos confunden con las positivas, y las
+    opiniones mixtas. Una parte de los errores no tiene solución, porque las estrellas no coinciden con el texto. Mejora
+    mucho con datos más ricos (\textit{All\_Beauty}), no con modelos más complejos.
+    \item Para extraer aspectos, un LLM pequeño en local funciona bien si se le da un prompt estructurado y se le obliga a
+    responder con un esquema JSON: las evidencias son reales. Pero tiende a repetir los aspectos de ejemplo del prompt y no
+    siempre la evidencia justifica el aspecto, así que la salida necesita una revisión.
+\end{enumerate}
+
+\newpage
+
+\begin{thebibliography}{9}
+\bibitem{bengfort2018}
+B. Bengfort, R. Bilbro y T. Ojeda,
+\textit{Applied Text Analysis with Python: Enabling Language-Aware Data Products with Machine Learning},
+1.ª ed., O'Reilly Media, Sebastopol, CA, 2018. ISBN 978-1-4919-6304-3.
+
+\bibitem{glove}
+J. Pennington, R. Socher y C. D. Manning, \textit{GloVe: Global Vectors for Word Representation}, en
+\textit{Proceedings of EMNLP}, 2014, pp. 1532--1543.
+
+\bibitem{word2vec}
+T. Mikolov, I. Sutskever, K. Chen, G. Corrado y J. Dean, \textit{Distributed Representations of Words and Phrases and their
+Compositionality}, en \textit{Advances in Neural Information Processing Systems 26}, 2013.
+
+\bibitem{bert}
+J. Devlin, M.-W. Chang, K. Lee y K. Toutanova, \textit{BERT: Pre-training of Deep Bidirectional Transformers for Language
+Understanding}, en \textit{Proceedings of NAACL-HLT}, 2019, pp. 4171--4186.
+
+\bibitem{bert-tiny}
+I. Turc, M.-W. Chang, K. Lee y K. Toutanova, \textit{Well-Read Students Learn Better: On the Importance of Pre-training
+Compact Models}, arXiv:1908.08962, 2019.
+
+\bibitem{sst2}
+R. Socher, A. Perelygin, J. Wu, J. Chuang, C. D. Manning, A. Ng y C. Potts, \textit{Recursive Deep Models for Semantic
+Compositionality Over a Sentiment Treebank}, en \textit{Proceedings of EMNLP}, 2013, pp. 1631--1642.
+
+\bibitem{skorch}
+\textit{skorch} developers, \textit{skorch: a scikit-learn compatible neural network library that wraps PyTorch},
+\url{https://skorch.readthedocs.io}.
+
+\end{thebibliography}
 
 \end{document}

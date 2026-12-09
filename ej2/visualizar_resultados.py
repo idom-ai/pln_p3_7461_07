@@ -1,21 +1,24 @@
 """
 visualizar_resultados.py - Gráficas del rendimiento de los modelos de los ejercicios 1 y 2.
 
-Lee resultados/resultados_e1.json y resultados/resultados_e2.json (los que existan; resultados/
-está en la raíz de la práctica) y guarda en resultados/, para cada corpus:
+Lee resultados/resultados_e1.json, resultados_e2.json y resultados_p2.json (los que existan;
+resultados/ está en la raíz de la práctica; la P2 es un modelo más, en gris) y guarda en
+resultados/, para cada corpus:
   f1_macro_<corpus>.png            F1 macro en test de cada modelo (media y desviación de los
-                                   3 folds), junto al mejor modelo de la P2
+                                   3 folds)
   f1_por_clase_<corpus>.png        F1 en test de cada clase y modelo
   accuracy_por_clase_<corpus>.png  accuracy de cada clase (recall: % de reviews de la clase que
-                                   se aciertan) y modelo, junto a la P2
+                                   se aciertan) y modelo
   curvas_loss_<corpus>.png         pérdida de entrenamiento y de validación por época (fold 1)
   matrices_confusion_<corpus>.png  matriz de confusión de cada modelo (suma de los 3 folds, en %
                                    de cada clase real)
 y, para todos los corpus, tabla_resultados.csv: accuracy, F1 macro, F1 y accuracy de cada clase
 y tiempo de entrenamiento de cada modelo (media ± desviación de los 3 folds), para el informe, y
 tabla_resultados.tex: la misma información resumida en una tabla de LaTeX (booktabs) lista para
-\input{} en la memoria.
+\\input{} en la memoria, y tabla_configuraciones.tex: F1 en validación de cada configuración
+probada y cuántas veces se eligió.
 """
+import ast
 import csv
 import json
 import os
@@ -30,21 +33,18 @@ from sklearn.metrics import confusion_matrix, f1_score, recall_score
 CLASES = ['negativas', 'neutras', 'positivas']
 CARPETA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'resultados')
 
-# Mejor modelo de la P2 en cada corpus (test, media de 3 folds): F1 macro y accuracy por clase
-P2 = {'Gift_Cards': ('P2: SGDClassifier', 0.635, [0.79, 0.39, 0.92]),
-      'All_Beauty': ('P2: LogisticRegression', 0.706, [0.73, 0.59, 0.88])}
-
-# Un color fijo por modelo (paleta categórica validada) y gris para la P2
-COLORES = {'MLP + GloVe': '#2a78d6', 'RNN + GloVe': '#eb6834', 'MLP + Word2Vec': '#1baf7a',
-           'RNN + Word2Vec': '#eda100', 'BERT-tiny': '#e87ba4', 'BERT-tiny-SST2': '#008300'}
+# Un color fijo por modelo (paleta categórica validada) y gris para la P2 (TF-IDF)
 GRIS = '#a3a29c'
+COLORES = {'MLP + GloVe': '#2a78d6', 'RNN + GloVe': '#eb6834', 'MLP + Word2Vec': '#1baf7a',
+           'RNN + Word2Vec': '#eda100', 'BERT-tiny': '#e87ba4', 'BERT-tiny-SST2': '#008300',
+           'TF-IDF (P2)': GRIS}
 plt.rcParams.update({'axes.spines.top': False, 'axes.spines.right': False,
                      'axes.edgecolor': '#b5b4ad', 'axes.labelcolor': '#52514e',
                      'xtick.color': '#52514e', 'ytick.color': '#52514e', 'font.size': 10})
 
-# Resultados de los dos ejercicios
+# Resultados de los dos ejercicios y de la referencia de la P2
 resultados = []
-for fichero in ['resultados_e1.json', 'resultados_e2.json']:
+for fichero in ['resultados_e1.json', 'resultados_e2.json', 'resultados_p2.json']:
     ruta = os.path.join(CARPETA, fichero)
     if os.path.exists(ruta):
         with open(ruta) as f:
@@ -69,22 +69,19 @@ def guardar(fig, nombre):
 
 
 def grafica_f1_macro(corpus):
-    """Barras horizontales: F1 macro de cada modelo (media ± desviación de los folds) y la P2."""
+    """Barras horizontales: F1 macro de cada modelo (media ± desviación de los folds)."""
     modelos = modelos_de(corpus)
     medias = [np.mean([f1_score(r['y_test'], r['y_pred'], average='macro') for r in de(corpus, m)])
               for m in modelos]
     desviaciones = [np.std([f1_score(r['y_test'], r['y_pred'], average='macro') for r in de(corpus, m)])
                     for m in modelos]
-    nombre_p2, f1_p2, _ = P2[corpus]
-    etiquetas = modelos + [nombre_p2]
-    valores = medias + [f1_p2]
-    colores = [COLORES[m] for m in modelos] + [GRIS]
+    etiquetas, valores, colores = modelos, medias, [COLORES[m] for m in modelos]
 
     fig, ax = plt.subplots(figsize=(7, 0.55 * len(etiquetas) + 1), layout='constrained')
     y = np.arange(len(etiquetas))[::-1]
-    ax.barh(y, valores, color=colores, height=0.6, xerr=desviaciones + [0],
+    ax.barh(y, valores, color=colores, height=0.6, xerr=desviaciones,
             error_kw={'ecolor': '#52514e', 'capsize': 3, 'lw': 1})
-    for yi, v, d in zip(y, valores, desviaciones + [0]):
+    for yi, v, d in zip(y, valores, desviaciones):
         ax.text(v + d + 0.015, yi, f'{v:.3f}', va='center', color='#0b0b0b')   # tras la barra de error
     ax.set_yticks(y, etiquetas)
     ax.set_xlim(0, 1)
@@ -108,10 +105,6 @@ def grafica_por_clase(corpus, metrica):
                 por_fold.append(recall_score(r['y_test'], r['y_pred'], labels=CLASES, average=None))
         valores[m] = np.mean(por_fold, axis=0)
     colores = [COLORES[m] for m in modelos]
-    if metrica == 'accuracy':   # de la P2 solo hay accuracy por clase
-        nombre_p2, _, accuracy_p2 = P2[corpus]
-        valores[nombre_p2] = accuracy_p2
-        colores.append(GRIS)
 
     fig, ax = plt.subplots(figsize=(9, 4.5), layout='constrained')
     ancho = 0.8 / len(valores)
@@ -133,8 +126,8 @@ def grafica_por_clase(corpus, metrica):
 
 
 def grafica_loss(corpus):
-    """Un panel por modelo: pérdida de entrenamiento y de validación en cada época (fold 1)."""
-    modelos = modelos_de(corpus)
+    """Un panel por red: pérdida de entrenamiento y de validación en cada época (fold 1)."""
+    modelos = [m for m in modelos_de(corpus) if 'train_loss' in de(corpus, m)[0]]   # la P2 no tiene épocas
     fig, ejes = plt.subplots(1, len(modelos), figsize=(3.2 * len(modelos), 3.4), squeeze=False,
                              layout='constrained')
     for ax, m in zip(ejes[0], modelos):
@@ -200,43 +193,108 @@ def tabla(corpus_todos):
                            + [media([v[i] for v in f1_clase]) for i in range(3)]
                            + [media([v[i] for v in acc_clase]) for i in range(3)]
                            + [f'{np.mean([r.get("segundos", np.nan) for r in rs]):.0f}'])
-            nombre_p2, f1_p2, acc_p2 = P2[corpus]
-            w.writerow([corpus, nombre_p2 + ' (TF-IDF)', '', f'{f1_p2:.3f}', '', '', ''] + acc_p2 + [''])
     print('Guardada resultados/tabla_resultados.csv')
 
 
 def tabla_latex(corpus_todos):
-    """Tabla de LaTeX (booktabs): F1 macro, F1 por clase y accuracy de cada modelo y corpus."""
-    def media(valores):
-        return f'{np.mean(valores):.3f} $\\pm$ {np.std(valores):.3f}'.replace('.', ',')
+    """
+    Tabla de LaTeX (booktabs): F1 macro, F1 por clase y accuracy de cada modelo y corpus. En cada
+    corpus, el mejor valor de cada columna va en negrita.
+    """
+    def texto(numero):
+        return f'{numero:.3f}'.replace('.', ',')
 
     # \resizebox (paquete graphicx) ajusta la tabla al ancho del texto
     lineas = [r'\begin{table}[H]', r'\centering', r'\resizebox{\textwidth}{!}{%',
               r'\begin{tabular}{llccccc}', r'\toprule',
               r'Corpus & Modelo & F1 macro & F1 neg. & F1 neu. & F1 pos. & Accuracy \\', r'\midrule']
     for corpus in corpus_todos:
-        modelos = modelos_de(corpus)
-        for i, m in enumerate(modelos):
-            rs = de(corpus, m)
-            f1_clase = [f1_score(r['y_test'], r['y_pred'], labels=CLASES, average=None) for r in rs]
-            celdas = [corpus.replace('_', r'\_') if i == 0 else '', m,
-                      media([f1_score(r['y_test'], r['y_pred'], average='macro') for r in rs])]
-            celdas += [media([v[k] for v in f1_clase]) for k in range(3)]
-            celdas.append(media([np.mean(np.array(r['y_test']) == np.array(r['y_pred'])) for r in rs]))
+        # 1. Media y desviación de las 5 métricas de cada modelo
+        filas = {}
+        for m in modelos_de(corpus):
+            por_fold = []
+            for r in de(corpus, m):
+                f1_clase = f1_score(r['y_test'], r['y_pred'], labels=CLASES, average=None)
+                por_fold.append([f1_score(r['y_test'], r['y_pred'], average='macro'), *f1_clase,
+                                 np.mean(np.array(r['y_test']) == np.array(r['y_pred']))])
+            filas[m] = (np.mean(por_fold, axis=0), np.std(por_fold, axis=0))
+
+        # 2. El mejor valor de cada columna (redondeado, como se escribe en la tabla)
+        mejores = [round(max(media[k] for media, _ in filas.values()), 3) for k in range(5)]
+
+        # 3. Filas de la tabla, con el mejor de cada columna en negrita
+        for i, (m, (media, desviacion)) in enumerate(filas.items()):
+            celdas = [corpus.replace('_', r'\_') if i == 0 else '', m]
+            for k in range(5):
+                valor = f'{texto(media[k])} $\\pm$ {texto(desviacion[k])}'
+                celdas.append(r'\textbf{' + valor + '}' if round(media[k], 3) == mejores[k] else valor)
             lineas.append(' & '.join(celdas) + r' \\')
-        nombre_p2, f1_p2, _ = P2[corpus]
-        lineas.append(f' & {nombre_p2} (TF-IDF) & {f1_p2:.3f}'.replace('.', ',') + r' & -- & -- & -- & -- \\')
         lineas.append(r'\midrule' if corpus != corpus_todos[-1] else r'\bottomrule')
     lineas += [r'\end{tabular}}',
-               r'\caption{Resultados en test (media $\pm$ desviación de los 3 \textit{folds}, 50.000 reviews por corpus).}',
+               r'\caption{Resultados en test (media $\pm$ desviación de los 3 \textit{folds}, 50.000 reviews por corpus). '
+               r'TF-IDF (P2): el mejor modelo de la práctica 2, repetido con los mismos datos. '
+               r'En negrita, el mejor valor de cada columna en cada corpus.}',
                r'\label{tab-resultados}', r'\end{table}']
     with open(os.path.join(CARPETA, 'tabla_resultados.tex'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lineas) + '\n')
     print('Guardada resultados/tabla_resultados.tex')
 
 
+def nombre_configuracion(texto):
+    """Texto legible de una configuración: "{'entrenable': True, 'resumen': 'media'}" -> 'entrenables, media'."""
+    parametros = ast.literal_eval(texto)
+    partes = []
+    if 'lr' in parametros:
+        partes.append('lr = ' + f"{parametros['lr']:.0e}".replace('e-0', 'e-'))   # 0.0001 -> 1e-4
+    if 'bidireccional' in parametros:
+        partes.append('bidireccional' if parametros['bidireccional'] else 'unidireccional')
+    elif 'entrenable' in parametros:   # en la RNN siempre son entrenables: no se indica
+        partes.append('entrenables' if parametros['entrenable'] else 'congelados')
+    if 'resumen' in parametros:
+        partes.append({'media': 'media', 'maximo': 'máximo', 'media_maximo': 'media y máximo',
+                       'ultimo': 'último estado', 'atencion': 'atención'}[parametros['resumen']])
+    return ', '.join(partes)
+
+
+def tabla_configuraciones(corpus_todos):
+    """
+    Tabla de LaTeX con cada configuración probada: F1 macro en validación (media ± desviación de
+    los 3 folds) y en cuántos folds fue la elegida. En negrita, la mejor de cada modelo y corpus.
+    """
+    def texto(numero):
+        return f'{numero:.3f}'.replace('.', ',')
+
+    lineas = [r'\begin{table}[H]', r'\centering', r'\small', r'\begin{tabular}{lllcc}', r'\toprule',
+              r'Corpus & Modelo & Configuración & F1 macro en validación & Elegida \\', r'\midrule']
+    for corpus in corpus_todos:
+        modelos = [m for m in modelos_de(corpus) if 'f1_validacion' in de(corpus, m)[0]]
+        for i, m in enumerate(modelos):
+            rs = de(corpus, m)
+            configuraciones = list(rs[0]['f1_validacion'])
+            medias = {c: np.mean([r['f1_validacion'][c] for r in rs]) for c in configuraciones}
+            for j, c in enumerate(configuraciones):
+                valor = f"{texto(medias[c])} $\\pm$ {texto(np.std([r['f1_validacion'][c] for r in rs]))}"
+                if medias[c] == max(medias.values()):
+                    valor = r'\textbf{' + valor + '}'
+                elegida = sum(r['parametros'] == c for r in rs)
+                lineas.append(' & '.join([corpus.replace('_', r'\_') if i == 0 and j == 0 else '',
+                                          m if j == 0 else '', nombre_configuracion(c), valor,
+                                          f'{elegida}/{len(rs)}']) + r' \\')
+            if i < len(modelos) - 1:
+                lineas.append(r'\cmidrule(l){2-5}')
+        lineas.append(r'\midrule' if corpus != corpus_todos[-1] else r'\bottomrule')
+    lineas += [r'\end{tabular}',
+               r'\caption{Configuraciones probadas: F1 macro en validación (media $\pm$ desviación de los 3 '
+               r'\textit{folds}) y en cuántos \textit{folds} se eligió. En negrita, la mejor media de cada modelo.}',
+               r'\label{tab-configuraciones}', r'\end{table}']
+    with open(os.path.join(CARPETA, 'tabla_configuraciones.tex'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lineas) + '\n')
+    print('Guardada resultados/tabla_configuraciones.tex')
+
+
 tabla(sorted({r['corpus'] for r in resultados}))
 tabla_latex(sorted({r['corpus'] for r in resultados}))
+tabla_configuraciones(sorted({r['corpus'] for r in resultados}))
 for corpus in sorted({r['corpus'] for r in resultados}):
     grafica_f1_macro(corpus)
     grafica_por_clase(corpus, 'f1')

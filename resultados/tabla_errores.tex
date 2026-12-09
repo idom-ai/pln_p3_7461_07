@@ -1,0 +1,27 @@
+\begin{table}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrccccccc}
+\toprule
+Corpus & Reviews & \% & P2 (TF-IDF) & BERT-tiny & BERT-tiny-SST2 & MLP + GloVe & MLP + Word2Vec & RNN + GloVe & RNN + Word2Vec \\
+\midrule
+Gift\_Cards & Todas & 100 & \textbf{0,656} & 0,614 & 0,621 & 0,609 & 0,607 & 0,595 & 0,600 \\
+ & Hasta 10 tokens & 52 & \textbf{0,572} & 0,554 & 0,552 & 0,532 & 0,529 & 0,532 & 0,538 \\
+ & 11 a 30 tokens & 31 & \textbf{0,649} & 0,601 & 0,611 & 0,603 & 0,599 & 0,587 & 0,598 \\
+ & 31 a 100 tokens & 15 & \textbf{0,674} & 0,606 & 0,621 & 0,626 & 0,620 & 0,585 & 0,597 \\
+ & Más de 100 tokens & 2 & \textbf{0,582} & 0,523 & 0,543 & 0,520 & 0,504 & 0,430 & 0,475 \\
+ & Con negación & 20 & \textbf{0,658} & 0,583 & 0,587 & 0,599 & 0,590 & 0,566 & 0,584 \\
+ & Con adversativo & 7 & \textbf{0,609} & 0,489 & 0,539 & 0,532 & 0,522 & 0,517 & 0,527 \\
+\midrule
+All\_Beauty & Todas & 100 & \textbf{0,713} & 0,678 & 0,678 & 0,682 & 0,684 & 0,678 & 0,687 \\
+ & Hasta 10 tokens & 28 & \textbf{0,701} & 0,682 & 0,676 & 0,674 & 0,679 & 0,672 & 0,676 \\
+ & 11 a 30 tokens & 34 & \textbf{0,720} & 0,696 & 0,698 & 0,698 & 0,702 & 0,696 & 0,697 \\
+ & 31 a 100 tokens & 31 & \textbf{0,712} & 0,668 & 0,669 & 0,680 & 0,680 & 0,684 & 0,699 \\
+ & Más de 100 tokens & 7 & \textbf{0,656} & 0,550 & 0,571 & 0,570 & 0,560 & 0,528 & 0,560 \\
+ & Con negación & 36 & \textbf{0,697} & 0,635 & 0,647 & 0,652 & 0,650 & 0,654 & 0,670 \\
+ & Con adversativo & 25 & \textbf{0,640} & 0,561 & 0,585 & 0,594 & 0,585 & 0,599 & 0,613 \\
+\bottomrule
+\end{tabular}}
+\caption{F1 macro en test por grupos de reviews (3 \textit{folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit{not}, \textit{n\textquotesingle t}, \textit{never}, \textit{no}, \textit{nothing} o \textit{nor}; adversativo: \textit{but}, \textit{however}, \textit{though} o \textit{although}. En negrita, el mejor de cada fila.}
+\label{tab-errores}
+\end{table}

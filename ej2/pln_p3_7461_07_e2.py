@@ -6,6 +6,9 @@ pln_p3_7461_07_e2.py - EJERCICIO 2: ajuste fino de dos BERT pequeños en los dos
     (philschmid/tiny-bert-sst2-distilled); se le cambia la capa de salida a 3 clases.
   Así se compara partir de un BERT genérico o de uno que ya sabe de sentimiento.
 
+  - De cada modelo se prueban las tasas de aprendizaje de TASAS y se elige la de mejor F1 macro en
+    validación, que es la que se mide en test (como en el ejercicio 1).
+
   - Mismas reviews, folds y validación que en el ejercicio 1 (50000 reviews, 3 folds, 10 % del
     train para validación, semilla 42).
   - BERT recibe el texto de cada review (ya limpio por el reader, sin quitar stopwords).
@@ -47,6 +50,10 @@ RESULTADOS = os.path.join(RAIZ, 'resultados')
 N_REVIEWS = 50000
 MODELOS = {'BERT-tiny': 'prajjwal1/bert-tiny',
            'BERT-tiny-SST2': 'philschmid/tiny-bert-sst2-distilled'}
+# Tasas de aprendizaje de AdamW. Es el hiperparámetro que más influye en el ajuste fino de BERT: si
+# es grande, se pierde lo que traía preentrenado; si es pequeña, apenas aprende en 5 épocas. Se
+# prueba el valor habitual (1e-4) y uno a cada lado (la mitad y el doble).
+TASAS = [5e-5, 1e-4, 2e-4]
 
 os.makedirs(RESULTADOS, exist_ok=True)
 resultados = []
@@ -60,25 +67,39 @@ for corpus, carpeta in CORPUS.items():
     for fold, (train, test) in enumerate(folds, start=1):
         train, val = train_test_split(train, test_size=0.1, stratify=etiquetas[train], random_state=42)
         for modelo, nombre_hf in MODELOS.items():
-            print(f'\n{corpus} - fold {fold} - {modelo}')
-            inicio = time.time()
-            clf = BertClassifier(nombre=nombre_hf)
-            try:
-                clf.fit(textos[train], etiquetas[train], textos[val], etiquetas[val])
-            except Exception as error:   # p. ej. no se puede descargar el modelo: se sigue con el siguiente
-                print(f'ERROR con {modelo}: {error}')
+            # La mejor tasa de aprendizaje en validación...
+            mejor_f1 = -1
+            f1_validacion = {}   # F1 en validación de cada tasa (para el informe)
+            for lr in TASAS:
+                print(f'\n{corpus} - fold {fold} - {modelo} - lr {lr}')
+                inicio = time.time()
+                clf = BertClassifier(nombre=nombre_hf, lr=lr)
+                try:
+                    clf.fit(textos[train], etiquetas[train], textos[val], etiquetas[val])
+                except Exception as error:   # p. ej. no se puede descargar el modelo: se sigue con el siguiente
+                    print(f'ERROR con {modelo}: {error}')
+                    continue
+                segundos = time.time() - inicio
+                f1_val = f1_score(etiquetas[val], clf.predict(textos[val]), average='macro')
+                f1_validacion[str({'lr': lr})] = f1_val
+                print(f'F1 macro en validación: {f1_val:.3f} ({segundos:.0f} s de entrenamiento)')
+                if f1_val > mejor_f1:
+                    mejor_f1, mejor_clf, mejor_lr, mejores_segundos = f1_val, clf, lr, segundos
+            if mejor_f1 < 0:   # no se pudo entrenar con ninguna tasa
                 continue
-            segundos = time.time() - inicio
-            print(f'{segundos:.0f} s de entrenamiento')
-            pred = clf.predict(textos[test])
-            print(f'>> {modelo}: F1 macro en test {f1_score(etiquetas[test], pred, average="macro"):.3f}')
+
+            # ...medida en test
+            pred = mejor_clf.predict(textos[test])
+            print(f'>> {modelo} (lr {mejor_lr}): F1 macro en test {f1_score(etiquetas[test], pred, average="macro"):.3f}')
             resultados.append({
                 'corpus': corpus,
                 'modelo': modelo,
                 'fold': fold,
-                'segundos': segundos,
-                'train_loss': list(clf.modelo_.history[:, 'train_loss']),
-                'valid_loss': list(clf.modelo_.history[:, 'valid_loss']),
+                'parametros': str({'lr': mejor_lr}),
+                'f1_validacion': f1_validacion,
+                'segundos': mejores_segundos,
+                'train_loss': list(mejor_clf.modelo_.history[:, 'train_loss']),
+                'valid_loss': list(mejor_clf.modelo_.history[:, 'valid_loss']),
                 'y_test': list(etiquetas[test]),
                 'y_pred': list(pred),
             })

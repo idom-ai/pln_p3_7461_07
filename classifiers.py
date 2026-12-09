@@ -92,9 +92,10 @@ class BertClassifier(ClassifierMixin, BaseEstimator):
     reviews. Recibe los textos tal cual: el tokenizador de BERT los parte en subpalabras.
     """
 
-    def __init__(self, nombre='prajjwal1/bert-tiny', longitud=128):
+    def __init__(self, nombre='prajjwal1/bert-tiny', longitud=128, lr=0.0001):
         self.nombre = nombre        # modelo de Hugging Face (bert-tiny: 2 capas, 4,4 M de parámetros)
         self.longitud = longitud    # subpalabras por review
+        self.lr = lr                # tasa de aprendizaje (learning rate) de AdamW
 
     def _tokenizar(self, textos):
         """Textos -> diccionario con input_ids y attention_mask (tensores reviews x longitud)."""
@@ -120,7 +121,7 @@ class BertClassifier(ClassifierMixin, BaseEstimator):
             criterion=torch.nn.CrossEntropyLoss,
             criterion__weight=torch.tensor(pesos, dtype=torch.float32),
             optimizer=torch.optim.AdamW,
-            lr=0.0001,              # pequeña: los pesos de BERT ya vienen entrenados
+            lr=self.lr,             # pequeña: los pesos de BERT ya vienen entrenados
             max_epochs=5,
             batch_size=32,
             iterator_train__shuffle=True,

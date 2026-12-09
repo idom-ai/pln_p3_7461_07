@@ -61,9 +61,21 @@ else:
                   'Word2Vec': 'word2vec-google-news-300'}
     N_REVIEWS = 50000
 
+# Configuraciones que se prueban (se elige la de mejor F1 macro en validación). No es una rejilla
+# completa: cada una responde a una pregunta del análisis.
+#   MLP: ¿hay que ajustar los embeddings a la tarea (congelados / entrenables)? y, con entrenables,
+#        ¿cómo se resume la review en un vector (media, máximo o los dos)?
+#   RNN: siempre con embeddings entrenables (en el MLP ganan claramente); ¿ayuda leer en los dos
+#        sentidos (bidireccional)? y ¿es mejor el último estado o la atención sobre todas las palabras?
 CONFIGURACIONES = {
-    'MLP': (MLP, [{'entrenable': False}, {'entrenable': True}]),
-    'RNN': (RNN, [{'bidireccional': False}, {'bidireccional': True}]),
+    'MLP': (MLP, [{'entrenable': False, 'resumen': 'media'},
+                  {'entrenable': True, 'resumen': 'media'},
+                  {'entrenable': True, 'resumen': 'maximo'},
+                  {'entrenable': True, 'resumen': 'media_maximo'}]),
+    'RNN': (RNN, [{'entrenable': True, 'bidireccional': False, 'resumen': 'ultimo'},
+                  {'entrenable': True, 'bidireccional': True, 'resumen': 'ultimo'},
+                  {'entrenable': True, 'bidireccional': False, 'resumen': 'atencion'},
+                  {'entrenable': True, 'bidireccional': True, 'resumen': 'atencion'}]),
 }
 
 

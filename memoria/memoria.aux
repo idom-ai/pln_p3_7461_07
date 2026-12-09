@@ -16,11 +16,99 @@
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \babel@aux{spanish}{}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Arquitecturas de las redes}{2}{section.1}\protected@file@percent }
-\newlabel{sec-arquitecturas}{{1}{2}{Arquitecturas de las redes}{section.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Arquitectura del perceptrón multicapa (\texttt  {MLP}, \texttt  {ej1/arquitecturas/mlp.py}). A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento es la media de los vectores de las palabras de la review, sin contar el relleno: $\mathbf  {d} = \frac  {1}{n}\DOTSB \sum@ \slimits@ _{i=1}^{n} \mathbf  {e}_{w_i}$.\relax }}{2}{figure.caption.2}\protected@file@percent }
+\citation{bengfort2018}
+\citation{skorch}
+\@writefile{toc}{\contentsline {section}{Introducción}{2}{section*.2}\protected@file@percent }
+\newlabel{sec-intro}{{}{2}{Introducción}{section*.2}{}}
+\citation{glove}
+\citation{word2vec}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Implementación}{3}{section.1}\protected@file@percent }
+\newlabel{sec-implementacion}{{1}{3}{Implementación}{section.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Código reutilizado de la práctica 2}{3}{subsection.1.1}\protected@file@percent }
+\newlabel{sec-impl-p2}{{1.1}{3}{Código reutilizado de la práctica 2}{subsection.1.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Preparación de los textos (\textit  {ej1/embeddings.py})}{3}{subsection.1.2}\protected@file@percent }
+\newlabel{sec-impl-embeddings}{{1.2}{3}{Preparación de los textos (\textit {ej1/embeddings.py})}{subsection.1.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Arquitecturas (\textit  {ej1/arquitecturas/})}{3}{subsection.1.3}\protected@file@percent }
+\newlabel{sec-impl-arquitecturas}{{1.3}{3}{Arquitecturas (\textit {ej1/arquitecturas/})}{subsection.1.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Arquitectura del perceptrón multicapa (\texttt  {MLP}, \texttt  {ej1/arquitecturas/mlp.py}). A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento resume los vectores de las $n$ palabras de la review, sin contar el relleno, con su media ($\mathbf  {d} = \frac  {1}{n}\DOTSB \sum@ \slimits@ _{i=1}^{n} \mathbf  {e}_{w_i}$), su máximo en cada dimensión ($d_k = \mathop {\mathgroup \symoperators m\acute  {a}x}_i e_{w_i,k}$) o los dos concatenados (600 dimensiones).\relax }}{4}{figure.caption.3}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig-mlp}{{1}{2}{Arquitectura del perceptrón multicapa (\texttt {MLP}, \texttt {ej1/arquitecturas/mlp.py}). A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento es la media de los vectores de las palabras de la review, sin contar el relleno: $\mathbf {d} = \frac {1}{n}\sum _{i=1}^{n} \mathbf {e}_{w_i}$.\relax }{figure.caption.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Arquitectura de la red recurrente (\texttt  {RNN}, \texttt  {ej1/arquitecturas/rnn.py}): una capa LSTM de 64 unidades sobre los embeddings preentrenados (congelados). Con \texttt  {pack\_\allowbreak  padded\_\allowbreak  sequence} la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa. El embedding de documento es el último estado oculto; en la versión bidireccional (líneas discontinuas) se concatenan los estados finales de las dos direcciones.\relax }}{2}{figure.caption.3}\protected@file@percent }
-\newlabel{fig-rnn}{{2}{2}{Arquitectura de la red recurrente (\texttt {RNN}, \texttt {ej1/arquitecturas/rnn.py}): una capa LSTM de 64 unidades sobre los embeddings preentrenados (congelados). Con \texttt {pack\_padded\_sequence} la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa. El embedding de documento es el último estado oculto; en la versión bidireccional (líneas discontinuas) se concatenan los estados finales de las dos direcciones.\relax }{figure.caption.3}{}}
-\gdef \@abspage@last{3}
+\newlabel{fig-mlp}{{1}{4}{Arquitectura del perceptrón multicapa (\texttt {MLP}, \texttt {ej1/arquitecturas/mlp.py}). A la derecha, la forma de los tensores ($B$: reviews del lote). El embedding de documento resume los vectores de las $n$ palabras de la review, sin contar el relleno, con su media ($\mathbf {d} = \frac {1}{n}\sum _{i=1}^{n} \mathbf {e}_{w_i}$), su máximo en cada dimensión ($d_k = \max _i e_{w_i,k}$) o los dos concatenados (600 dimensiones).\relax }{figure.caption.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Arquitectura de la red recurrente (\texttt  {RNN}, \texttt  {ej1/arquitecturas/rnn.py}): una capa LSTM de 64 unidades sobre los embeddings preentrenados (entrenables). Con \texttt  {pack\_\allowbreak  padded\_\allowbreak  sequence} la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa. El embedding de documento es el último estado oculto (en la versión bidireccional, líneas discontinuas, se concatenan los estados finales de las dos direcciones) o la atención sobre todos los estados (figura \ref {fig-atencion}).\relax }}{5}{figure.caption.4}\protected@file@percent }
+\newlabel{fig-rnn}{{2}{5}{Arquitectura de la red recurrente (\texttt {RNN}, \texttt {ej1/arquitecturas/rnn.py}): una capa LSTM de 64 unidades sobre los embeddings preentrenados (entrenables). Con \texttt {pack\_padded\_sequence} la LSTM se detiene en la última palabra real de cada review, de modo que el relleno no se procesa. El embedding de documento es el último estado oculto (en la versión bidireccional, líneas discontinuas, se concatenan los estados finales de las dos direcciones) o la atención sobre todos los estados (figura \ref {fig-atencion}).\relax }{figure.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Atención sobre los estados de la LSTM (\texttt  {resumen='atencion'} en \texttt  {ej1/arquitecturas/rnn.py}). Cada estado $\mathbf  {h}_i$ recibe una puntuación $a_i$ (una capa lineal que aprende la red); \textit  {softmax} las convierte en pesos $\alpha _i$ que suman 1, y el documento es la suma de los estados ponderada por esos pesos. Los pesos del ejemplo son ilustrativos: la red puede aprender a fijarse en \textit  {great} aunque la review fuera más larga.\relax }}{5}{figure.caption.5}\protected@file@percent }
+\newlabel{fig-atencion}{{3}{5}{Atención sobre los estados de la LSTM (\texttt {resumen='atencion'} en \texttt {ej1/arquitecturas/rnn.py}). Cada estado $\mathbf {h}_i$ recibe una puntuación $a_i$ (una capa lineal que aprende la red); \textit {softmax} las convierte en pesos $\alpha _i$ que suman 1, y el documento es la suma de los estados ponderada por esos pesos. Los pesos del ejemplo son ilustrativos: la red puede aprender a fijarse en \textit {great} aunque la review fuera más larga.\relax }{figure.caption.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.4}Clasificadores (\textit  {classifiers.py})}{5}{subsection.1.4}\protected@file@percent }
+\newlabel{sec-impl-classifiers}{{1.4}{5}{Clasificadores (\textit {classifiers.py})}{subsection.1.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Hiperparámetros de entrenamiento (\textit  {classifiers.py}). BERT usa un \textit  {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref {tab-busqueda}.\relax }}{6}{table.caption.6}\protected@file@percent }
+\newlabel{tab-hiperparametros}{{1}{6}{Hiperparámetros de entrenamiento (\textit {classifiers.py}). BERT usa un \textit {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref {tab-busqueda}.\relax }{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.5}Scripts de los ejercicios 1 y 2}{6}{subsection.1.5}\protected@file@percent }
+\newlabel{sec-impl-scripts}{{1.5}{6}{Scripts de los ejercicios 1 y 2}{subsection.1.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Vectorización de los textos}{8}{section.2}\protected@file@percent }
+\newlabel{sec-vectorizacion}{{2}{8}{Vectorización de los textos}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Ejercicio 1: MLP y RNN}{8}{subsection.2.1}\protected@file@percent }
+\newlabel{sec-vectorizacion-e1}{{2.1}{8}{Ejercicio 1: MLP y RNN}{subsection.2.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Vectorización de una review para el MLP y la RNN. Los índices son ilustrativos: dependen del vocabulario de cada \textit  {fold}. \textit  {declined} vale 1 (desconocida) si aparece menos de 2 veces en el entrenamiento.\relax }}{8}{table.caption.7}\protected@file@percent }
+\newlabel{tab-vectorizacion}{{2}{8}{Vectorización de una review para el MLP y la RNN. Los índices son ilustrativos: dependen del vocabulario de cada \textit {fold}. \textit {declined} vale 1 (desconocida) si aparece menos de 2 veces en el entrenamiento.\relax }{table.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Ejercicio 2: BERT}{9}{subsection.2.2}\protected@file@percent }
+\newlabel{sec-vectorizacion-e2}{{2.2}{9}{Ejercicio 2: BERT}{subsection.2.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Embeddings de documento}{10}{section.3}\protected@file@percent }
+\newlabel{sec-embeddings-doc}{{3}{10}{Embeddings de documento}{section.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Proporción del vocabulario de entrenamiento con vector preentrenado (mínimo y máximo de los 3 \textit  {folds}).\relax }}{10}{table.caption.8}\protected@file@percent }
+\newlabel{tab-cobertura}{{3}{10}{Proporción del vocabulario de entrenamiento con vector preentrenado (mínimo y máximo de los 3 \textit {folds}).\relax }{table.caption.8}{}}
+\citation{bert}
+\citation{bert-tiny}
+\citation{sst2}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Análisis de resultados de clasificación}{11}{section.4}\protected@file@percent }
+\newlabel{sec-resultados}{{4}{11}{Análisis de resultados de clasificación}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Planteamiento}{11}{subsection.4.1}\protected@file@percent }
+\newlabel{sec-resultados-planteamiento}{{4.1}{11}{Planteamiento}{subsection.4.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Hiperparámetros: los que se eligen en validación en cada \textit  {fold} y los que se fijan, con el motivo.\relax }}{12}{table.caption.9}\protected@file@percent }
+\newlabel{tab-busqueda}{{4}{12}{Hiperparámetros: los que se eligen en validación en cada \textit {fold} y los que se fijan, con el motivo.\relax }{table.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Resultados}{12}{subsection.4.2}\protected@file@percent }
+\newlabel{sec-resultados-tabla}{{4.2}{12}{Resultados}{subsection.4.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Resultados en test (media $\pm $ desviación de los 3 \textit  {folds}, 50.000 reviews por corpus). En la P2, el F1 por clase sale de su matriz de confusión (suma de los 3 \textit  {folds}). En negrita, el mejor valor de cada columna en cada corpus.\relax }}{13}{table.caption.10}\protected@file@percent }
+\newlabel{tab-resultados}{{5}{13}{Resultados en test (media $\pm $ desviación de los 3 \textit {folds}, 50.000 reviews por corpus). En la P2, el F1 por clase sale de su matriz de confusión (suma de los 3 \textit {folds}). En negrita, el mejor valor de cada columna en cada corpus.\relax }{table.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit  {folds}), junto al mejor modelo de la práctica 2.\relax }}{13}{figure.caption.11}\protected@file@percent }
+\newlabel{fig-f1-macro}{{4}{13}{F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit {folds}), junto al mejor modelo de la práctica 2.\relax }{figure.caption.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces F1 en test de cada clase y modelo (media de los 3 \textit  {folds}).\relax }}{13}{figure.caption.12}\protected@file@percent }
+\newlabel{fig-f1-clase}{{5}{13}{F1 en test de cada clase y modelo (media de los 3 \textit {folds}).\relax }{figure.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Matrices de confusión en \textit  {All\_\allowbreak  Beauty} (suma de los 3 \textit  {folds}, en \% de cada clase real).\relax }}{14}{figure.caption.13}\protected@file@percent }
+\newlabel{fig-confusion}{{6}{14}{Matrices de confusión en \textit {All\_Beauty} (suma de los 3 \textit {folds}, en \% de cada clase real).\relax }{figure.caption.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Pérdida de entrenamiento y de validación por época en \textit  {All\_\allowbreak  Beauty} (\textit  {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }}{14}{figure.caption.14}\protected@file@percent }
+\newlabel{fig-loss}{{7}{14}{Pérdida de entrenamiento y de validación por época en \textit {All\_Beauty} (\textit {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }{figure.caption.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Análisis}{14}{subsection.4.3}\protected@file@percent }
+\newlabel{sec-resultados-analisis}{{4.3}{14}{Análisis}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.1}Comparación con la práctica 2}{14}{subsubsection.4.3.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Precisión y \textit  {recall} de la clase neutra en test (3 \textit  {folds} juntos). Los de la práctica 2 salen de su matriz de confusión.\relax }}{15}{table.caption.15}\protected@file@percent }
+\newlabel{tab-neutras}{{6}{15}{Precisión y \textit {recall} de la clase neutra en test (3 \textit {folds} juntos). Los de la práctica 2 salen de su matriz de confusión.\relax }{table.caption.15}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.2}Por qué no se mejora a la práctica 2}{15}{subsubsection.4.3.2}\protected@file@percent }
+\newlabel{fig-curva}{{4.3.2}{15}{Por qué no se mejora a la práctica 2}{section*.16}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces F1 macro en test por grupos de reviews (3 \textit  {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit  {not}, \textit  {n\textquotesingle t}, \textit  {never}, \textit  {no}, \textit  {nothing} o \textit  {nor}; adversativo: \textit  {but}, \textit  {however}, \textit  {though} o \textit  {although}. En negrita, el mejor de cada fila.\relax }}{16}{table.caption.17}\protected@file@percent }
+\newlabel{tab-errores}{{7}{16}{F1 macro en test por grupos de reviews (3 \textit {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit {not}, \textit {n\textquotesingle t}, \textit {never}, \textit {no}, \textit {nothing} o \textit {nor}; adversativo: \textit {but}, \textit {however}, \textit {though} o \textit {although}. En negrita, el mejor de cada fila.\relax }{table.caption.17}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.3}Análisis de errores}{16}{subsubsection.4.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.4}Comparación entre los modelos neuronales}{16}{subsubsection.4.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.5}Comparación entre corpus}{17}{subsubsection.4.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.6}Entrenamiento y selección de hiperparámetros}{17}{subsubsection.4.3.6}\protected@file@percent }
+\newlabel{sec-analisis-entrenamiento}{{4.3.6}{17}{Entrenamiento y selección de hiperparámetros}{subsubsection.4.3.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Extracción de opiniones sobre aspectos}{19}{section.5}\protected@file@percent }
+\newlabel{sec-ej3}{{5}{19}{Extracción de opiniones sobre aspectos}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Enfoque}{19}{subsection.5.1}\protected@file@percent }
+\newlabel{sec-ej3-enfoque}{{5.1}{19}{Enfoque}{subsection.5.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Construcción del prompt}{19}{subsection.5.2}\protected@file@percent }
+\newlabel{sec-ej3-prompt}{{5.2}{19}{Construcción del prompt}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Estructura del prompt para uno de los productos (resumido; el completo está en \textit  {resultados/e3/prompt\_\allowbreak  B0BM4GX6TT.txt}).\relax }}{20}{figure.caption.18}\protected@file@percent }
+\newlabel{fig-prompt}{{8}{20}{Estructura del prompt para uno de los productos (resumido; el completo está en \textit {resultados/e3/prompt\_B0BM4GX6TT.txt}).\relax }{figure.caption.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Resultados}{20}{subsection.5.3}\protected@file@percent }
+\newlabel{sec-ej3-resultados}{{5.3}{20}{Resultados}{subsection.5.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit  {resultados/e3/aspectos\_\allowbreak  B0BM4GX6TT.json}).\relax }}{20}{table.caption.19}\protected@file@percent }
+\newlabel{tab-aspectos}{{8}{20}{Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit {resultados/e3/aspectos\_B0BM4GX6TT.json}).\relax }{table.caption.19}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusiones}{22}{section.6}\protected@file@percent }
+\newlabel{sec-conclusiones}{{6}{22}{Conclusiones}{section.6}{}}
+\bibcite{bengfort2018}{1}
+\bibcite{glove}{2}
+\bibcite{word2vec}{3}
+\bibcite{bert}{4}
+\bibcite{bert-tiny}{5}
+\bibcite{sst2}{6}
+\bibcite{skorch}{7}
+\gdef \@abspage@last{24}

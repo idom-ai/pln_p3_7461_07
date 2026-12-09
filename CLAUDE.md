@@ -31,7 +31,10 @@ ej1/arquitecturas/           mlp.py y rnn.py (redes en PyTorch)
 ej1/embeddings.py            tokenización, Vectorizador e índice -> matriz de embeddings
 ej1/pln_p3_7461_07_e1.py     ejercicio 1
 ej2/pln_p3_7461_07_e2.py     ejercicio 2
+ej2/referencia_p2.py         mejor modelo de la P2 (TF-IDF) con los mismos datos que las redes
+ej2/curva_aprendizaje.py     curva de aprendizaje con el corpus entero (10.000 a ~100.000 reviews)
 ej2/visualizar_resultados.py gráficas y tablas (lee los JSON de resultados/, no entrena nada)
+ej2/analisis_errores.py      análisis de errores frente a la P2 (tabla_errores.tex)
 ej3/pln_p3_7461_07_e3.py     ejercicio 3
 ejecutar_todo.ps1            lanza todo en Windows (ejecutar_todo.sh es la versión de macOS)
 memoria/memoria.tex          informe en LaTeX
@@ -54,7 +57,6 @@ uv run python -c "import torch; print(torch.cuda.is_available())"
   borra la carpeta `%LOCALAPPDATA%\pydrive2fs` y repite `uv run dvc pull`.
 - La última línea debe imprimir `True` si hay gráfica NVIDIA (se entrenará con CUDA). Con `False`
   funciona igual, pero en CPU y mucho más lento.
-- Ollama debe estar instalado y abierto, con el modelo descargado: `ollama pull llama3.2`.
 - Para que Windows no se suspenda: `powercfg /change standby-timeout-ac 0` y el portátil enchufado.
 
 ## Ejecución
@@ -63,10 +65,13 @@ uv run python -c "import torch; print(torch.cuda.is_available())"
 powershell -ExecutionPolicy Bypass -File .\ejecutar_todo.ps1
 ```
 
-Ejecuta en orden ej1 -> ej2 -> gráficas -> ej3. Si un script falla, sigue con el siguiente. La primera
-vez descarga GloVe (~400 MB), Word2Vec (~1,6 GB, en `%USERPROFILE%\gensim-data`) y los dos BERT (~17 MB).
+Ejecuta en orden: ej1 -> referencia de la P2 -> ej2 -> curva de aprendizaje -> gráficas -> análisis de
+errores. El ej3 **no** se ejecuta (ya está hecho; no hace falta Ollama). Si un script falla, sigue con el
+siguiente. La primera vez descarga GloVe (~400 MB), Word2Vec (~1,6 GB, en `%USERPROFILE%\gensim-data`)
+y los dos BERT (~17 MB).
 
-Duración aproximada: 4-7 h en total (ej1: 2-4 h; ej2: 1,5-3 h; gráficas y ej3: ~10 min).
+Duración aproximada con GPU: 3-4 h (ej1: ~1,5 h; referencia P2: ~5 min; ej2: ~45 min; curva: ~45 min,
+tokeniza los dos corpus enteros; gráficas y análisis de errores: ~10 min). Sin GPU, mucho más.
 
 ## Monitorización
 
@@ -80,16 +85,19 @@ Select-String -Path resultados\ejecucion.log -Pattern "=====|>> |ERROR|Traceback
 
 Cómo leer el progreso:
 - `===== ejX/... (empieza a las HH:MM) =====`: empieza un script.
+- `F1 macro en validación: ...`: termina una configuración. Cada modelo prueba 4 en el ej1 y 3
+  learning rates en el ej2, y se queda con la mejor en validación.
 - `>> ...: F1 macro en test 0.xxx`: termina un modelo en un fold. Hay **24** en el ej1
-  (2 embeddings x 2 corpus x 3 folds x 2 modelos) y **12** en el ej2 (2 corpus x 3 folds x 2 modelos).
+  (2 embeddings x 2 corpus x 3 folds x 2 modelos), **6** en la referencia de la P2, **12** en el ej2
+  (2 corpus x 3 folds x 2 modelos) y **32** en la curva (2 corpus x 4 tamaños x 4 modelos).
 - Las tablas de skorch (`epoch  train_loss  valid_loss ...`) son las épocas; el early stopping para
   cuando la pérdida de validación deja de bajar (paciencia 3 en ej1, 2 en ej2).
 - `ERROR con ...` en el ej2 significa que ese modelo no se pudo cargar; los demás siguen.
 - `===== Terminado a las HH:MM =====`: ha acabado todo.
 
 Los resultados se guardan **sobre la marcha** (no se pierden si algo falla después):
-`resultados\resultados_e1.json` tras cada corpus del ej1 y `resultados\resultados_e2.json` tras cada
-entrenamiento del ej2.
+`resultados\resultados_e1.json` tras cada corpus del ej1, `resultados\resultados_e2.json` tras cada
+modelo del ej2 y `resultados\curva_aprendizaje.json` tras cada punto de la curva.
 
 Mientras se ejecuta: **no modificar el código, no abrir/guardar los .py en el editor y no borrar
 `corpus/` ni `resultados/`**.
@@ -98,15 +106,18 @@ Mientras se ejecuta: **no modificar el código, no abrir/guardar los .py en el e
 
 - Busca `Traceback` en el log y lee las últimas líneas antes de él.
 - Se puede relanzar un solo ejercicio: `uv run python -u ej2\pln_p3_7461_07_e2.py`.
-  Ojo: **sobrescribe** su JSON de resultados (`resultados_e1.json` o `resultados_e2.json`).
+  Ojo: **sobrescribe** su JSON de resultados. La curva de aprendizaje necesita los JSON del ej1 y el ej2
+  (usa la configuración que más ganó), y el análisis de errores, los del ej1, ej2 y la referencia de la P2.
 - Las gráficas y tablas se regeneran en segundos sin entrenar: `uv run python ej2\visualizar_resultados.py`.
-- El ej3 falla si Ollama no está abierto o falta `llama3.2`.
+- El ej3 (si se lanza aparte) falla si Ollama no está abierto o falta `llama3.2`.
 
 ## Salidas (en `resultados/`)
 
 - `resultados_e1.json`, `resultados_e2.json`: por modelo y fold, pérdidas por época, predicciones en
   test, configuración elegida, F1 en validación de cada configuración y segundos de entrenamiento.
-- `tabla_resultados.csv` y `tabla_resultados.tex` (para `\input{../resultados/tabla_resultados.tex}`).
+- `resultados_p2.json`: predicciones en test de la referencia de la P2 (TF-IDF).
+- `curva_aprendizaje.json` y `curva_aprendizaje.png`.
+- `tabla_resultados.csv`, `tabla_resultados.tex`, `tabla_configuraciones.tex` y `tabla_errores.tex`.
 - Por corpus: `f1_macro_<corpus>.png`, `f1_por_clase_<corpus>.png`, `accuracy_por_clase_<corpus>.png`,
   `curvas_loss_<corpus>.png`, `matrices_confusion_<corpus>.png`.
 - `e3/`: `prompt_<producto>.txt` y `aspectos_<producto>.json` de cada producto.
@@ -115,12 +126,12 @@ Mientras se ejecuta: **no modificar el código, no abrir/guardar los .py en el e
 ## Resumen para la memoria (al terminar)
 
 Cuando acabe, prepara un resumen breve a partir de `tabla_resultados.csv`, los JSON y `e3/`:
-1. F1 macro de cada modelo en cada corpus, frente a la P2 (Gift_Cards: SGDClassifier 0,635;
-   All_Beauty: LogisticRegression 0,706).
+1. F1 macro de cada modelo en cada corpus, frente a la referencia TF-IDF (P2).
 2. GloVe frente a Word2Vec, MLP frente a RNN, y BERT-tiny frente a BERT-tiny-SST2.
-3. Rendimiento por clase (las neutras son las difíciles) y qué configuración ganó en validación.
-4. Coste: tiempo de entrenamiento de cada modelo.
-5. Ej3: aspectos encontrados en cada producto y cuántas evidencias aparecen literalmente en las reviews.
+3. Qué configuración ganó en validación (media/máximo, último estado/atención, learning rate de BERT).
+4. Curva de aprendizaje: si las redes mejoran más que TF-IDF al aumentar las reviews.
+5. Rendimiento por clase (las neutras son las difíciles).
+6. Coste: tiempo de entrenamiento de cada modelo.
 
 Estilo de la memoria: conciso, con viñetas y conclusiones apoyadas en datos. Sin comandos de
 ejecución con opciones ni detalle excesivo.
