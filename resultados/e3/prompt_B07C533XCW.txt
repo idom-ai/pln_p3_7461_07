@@ -1,0 +1,43 @@
+You are an opinion mining system. Below are customer reviews of one beauty product,
+grouped by polarity. Identify the aspects customers talk about: product features (e.g. scent,
+texture, packaging, price, size, effectiveness, durability) and usage contexts (e.g. type of user,
+skin or hair type, situation of use).
+
+Answer ONLY with a JSON object with this format:
+{
+  "aspects": [
+    {
+      "aspect": "short name of the aspect",
+      "type": "feature" or "usage context",
+      "polarity": "positive", "negative" or "mixed",
+      "evidence": ["exact fragment copied from a review", "..."]
+    }
+  ],
+  "summary": "one or two sentences with the overall opinion"
+}
+Copy the evidence fragments literally from the reviews. Do not invent aspects that are not in them.
+
+PRODUCT: B07C533XCW
+Number of reviews: 310 (positive: 259, neutral: 21, negative: 30)
+Average rating: 4.4 / 5
+
+=== POSITIVE REVIEWS ===
+- [5 stars] Great product: Loove it. Great, full coverage spray for curly girls. I use it all of the time. It's lightweight, air tight, and definitely easy to use.
+- [5 stars] It works: Very convenient to have when combing my daughter’s hair to add water while detangling .
+- [5 stars] Perfection!: This is the best ever mister for my hair. The spray is SO fine. My hairdresser has one and I just had to get one. Don't hesitate! Great seller and arrived quickly.
+- [5 stars] Great for plants: Great for spraying plants. I use for foliar feeding
+- [5 stars] Quality product at a great price: I am pleased with this sprayer that works well and is a perfect medium size fit for travel.
+
+=== NEUTRAL REVIEWS ===
+- [2 stars] Mold factory: Don't buy a black one. Works well but gets mildewy/moldy overnight if you leave water in it.
+- [3 stars] Not a great mister: I expected more of a listing feature, as this product was advertised, rather it has more of a streamlined spray. Wasn’t quite what I was looking for but it’ll do the trick.
+- [3 stars] Doesn’t Hold Much Liquid: I like how the pump is practical, however the container itself is small or short and it doesn’t have much volume to hold liquids.
+- [2 stars] Definitely used: I just received the bottle in the mail today and exited to try it. Upon opening it, I saw the top was definitely scratched (as seen in the photo). Even the box look used. Definitely gonna return and try another brand.
+- [2 stars] Great while it worked..: I bought this for misting my plants and it was amazing while it worked. After two weeks of light use the product just stopped working entirely. Can’t figure out what went wrong or how to fix it and am pretty disappointed because I really liked this product.
+
+=== NEGATIVE REVIEWS ===
+- [1 stars] Stopped working after a week: It stopped working after one week. I’ve used it before but will not buy it again company does not back product
+- [1 stars] Bent: The tube on the inside is all bent
+- [1 stars] Stops spraying: I bought it for a present for my daughter's birthday on June 13th she didn't get to use it for the most part until she when back to school then it quit working.
+- [1 stars] Glorified Fine Mist Spray Bottle: This is not a contiuous sprayer like you see in salons. its only continuous if you keep on pumping. Just an expensive squirt bottle, dont waste you money.
+- [1 stars] Stopped working: It started spraying down the inside and dripping everywhere. I loved it but I haven't even had it that long for it to break

@@ -1,0 +1,90 @@
+{
+  "aspects": [
+    {
+      "aspect": "scent",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "Great, full coverage spray for curly girls.",
+        "Great for spraying plants."
+      ]
+    },
+    {
+      "aspect": "texture",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "lightweight",
+        "SO fine"
+      ]
+    },
+    {
+      "aspect": "packaging",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "air tight",
+        "the top was definitely scratched (as seen in the photo).",
+        "Even the box look used."
+      ]
+    },
+    {
+      "aspect": "price",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "Quality product at a great price"
+      ]
+    },
+    {
+      "aspect": "size",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "perfect medium size fit for travel.",
+        "the container itself is small or short"
+      ]
+    },
+    {
+      "aspect": "effectiveness",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "I use it all of the time.",
+        "It works.",
+        "Perfection!"
+      ]
+    },
+    {
+      "aspect": "durability",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "gets mildewy/moldy overnight if you leave water in it.",
+        "stopped working after one week.",
+        "stopped working after a week."
+      ]
+    },
+    {
+      "aspect": "type of user",
+      "type": "usage context",
+      "polarity": "positive",
+      "evidence": [
+        "curly girls.",
+        "my daughter’s hair to add water while detangling.",
+        "my daughter's birthday"
+      ]
+    },
+    {
+      "aspect": "situation of use",
+      "type": "usage context",
+      "polarity": "mixed",
+      "evidence": [
+        "combining my daughter’s hair to add water while detangling.",
+        "for misting my plants.",
+        "for a present for my daughter's birthday"
+      ]
+    }
+  ],
+  "summary": "The product is generally well-liked for its effectiveness, texture, and price, but has some drawbacks such as mildew, small size, and short durability. Some users also mention issues with the packaging and type of user it's suitable for."
+}

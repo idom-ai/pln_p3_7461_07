@@ -1,0 +1,94 @@
+{
+  "aspects": [
+    {
+      "aspect": "Texture",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "mellow out after a few uses",
+        "Stretchy and effective"
+      ]
+    },
+    {
+      "aspect": "Texture",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "Very rough and harsh scrub for your skin.",
+        "Way too rough. It hurts and irritates my skin."
+      ]
+    },
+    {
+      "aspect": "Exfoliation",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "exfoliating goodness of a Japanese wash cloth",
+        "provides great exfoliation"
+      ]
+    },
+    {
+      "aspect": "Exfoliation",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "like scouring pads for you skin.",
+        "hurts and irritates my skin."
+      ]
+    },
+    {
+      "aspect": "Drying Speed",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "nylon dries so much quicker than a cloth washcloth",
+        "dry fast"
+      ]
+    },
+    {
+      "aspect": "Size",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "good length so it's easy to wash your back",
+        "Really, really big! Much too big for a washcloth."
+      ]
+    },
+    {
+      "aspect": "Smell",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "strong horrible smell that even I washed it still smell bad."
+      ]
+    },
+    {
+      "aspect": "Price/Value",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "Good for price.",
+        "Waste of money."
+      ]
+    },
+    {
+      "aspect": "Usage Context",
+      "type": "usage context",
+      "polarity": "positive",
+      "evidence": [
+        "wash your back",
+        "hard to reach spots",
+        "humid environment"
+      ]
+    },
+    {
+      "aspect": "Packaging/Quantity",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "ordered 3 pack only got 2"
+      ]
+    }
+  ],
+  "summary": "Customers highly praise the product's exfoliation and drying speed, particularly for washing hard-to-reach areas like the back, though some find it too rough or smell strongly."
+}

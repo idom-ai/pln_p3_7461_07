@@ -1,0 +1,88 @@
+{
+  "aspects": [
+    {
+      "aspect": "scent",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "strong horrible smell"
+      ]
+    },
+    {
+      "aspect": "size",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "Really, really big! Much too big for a ..."
+      ]
+    },
+    {
+      "aspect": "color",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "discolors"
+      ]
+    },
+    {
+      "aspect": "quality",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "Not the quality I was expecting, but it does the job",
+        "Good for price. Not the best quality"
+      ]
+    },
+    {
+      "aspect": "exfoliating",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "exfoliating goodness of a Japanese wash cloth",
+        "Very effective!",
+        "Great for removal of itchy dry winter skin on my back"
+      ]
+    },
+    {
+      "aspect": "drying",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "the nylon dries so much quicker than a cloth washcloth"
+      ]
+    },
+    {
+      "aspect": "stretchiness",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "Very handy. Stretchy and effective"
+      ]
+    },
+    {
+      "aspect": "washability",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "It is washable"
+      ]
+    },
+    {
+      "aspect": "price",
+      "type": "usage context",
+      "polarity": "positive",
+      "evidence": [
+        "Good for price"
+      ]
+    },
+    {
+      "aspect": "environment",
+      "type": "usage context",
+      "polarity": "positive",
+      "evidence": [
+        "especially nice if you live in a humid environment"
+      ]
+    }
+  ],
+  "summary": "The product is generally well-liked for its exfoliating properties, drying speed, and washability. However, some reviewers have issues with the scent, size, color, and quality, with some finding it too rough or harsh for their skin. Overall, the product is considered effective and easy to use, but with some drawbacks."
+}

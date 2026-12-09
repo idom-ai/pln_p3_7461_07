@@ -1,0 +1,85 @@
+{
+  "aspects": [
+    {
+      "aspect": "price",
+      "type": "feature",
+      "polarity": "mixed",
+      "evidence": [
+        "I love this. no need to draw in eyebrows everyday. The color is very natural, and it's easy to use. I would recommend to anyone looking to darken their eyebrows."
+      ]
+    },
+    {
+      "aspect": "effectiveness",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "A little dark at first but the color mellows after a day or so and stays quite awhile."
+      ]
+    },
+    {
+      "aspect": "color",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "I used this on my eyebrows and I absolutely love the outcome. I no longer have to fill in my eyebrows daily."
+      ]
+    },
+    {
+      "aspect": "ease of use",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "So easy to use! Doesn't hurt or burn, lasts about 5 to 6 weeks on my eyebrows!"
+      ]
+    },
+    {
+      "aspect": "duration of effect",
+      "type": "feature",
+      "polarity": "positive",
+      "evidence": [
+        "The tint lasts about 10 days, more if you apply it darker at first."
+      ]
+    },
+    {
+      "aspect": "packaging",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "The capsules over time fused a little thus hard to pull apart."
+      ]
+    },
+    {
+      "aspect": "skin irritation",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "I left it on longer this time. Then two things happened: it irritated my skin and stained it badly."
+      ]
+    },
+    {
+      "aspect": "size",
+      "type": "feature",
+      "polarity": "negative",
+      "evidence": [
+        "I got down to my last 5 tablets and was planning to order my next box set."
+      ]
+    },
+    {
+      "aspect": "type of user",
+      "type": "usage context",
+      "polarity": "mixed",
+      "evidence": [
+        "My mom did the test on her arm and woke up with the area red & puffy."
+      ]
+    },
+    {
+      "aspect": "skin type",
+      "type": "usage context",
+      "polarity": "negative",
+      "evidence": [
+        "My mom did the test on her arm and woke up with the area red & puffy."
+      ]
+    }
+  ],
+  "summary": "The product is generally well-liked for its ease of use, effectiveness, and natural color, but some users experience skin irritation, packaging issues, and inconsistent color quality."
+}

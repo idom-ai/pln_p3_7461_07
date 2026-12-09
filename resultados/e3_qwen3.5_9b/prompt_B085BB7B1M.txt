@@ -1,0 +1,45 @@
+You are an opinion mining system. Below are customer reviews of one beauty product,
+grouped by polarity. Identify the aspects customers talk about: product features (e.g. scent,
+texture, packaging, price, size, effectiveness, durability) and usage contexts (e.g. type of user,
+skin or hair type, situation of use).
+
+Answer ONLY with a JSON object with this format:
+{
+  "aspects": [
+    {
+      "aspect": "short name of the aspect",
+      "type": "feature" or "usage context",
+      "polarity": "positive", "negative" or "mixed",
+      "evidence": ["exact fragment copied from a review", "..."]
+    }
+  ],
+  "summary": "one or two sentences with the overall opinion"
+}
+Copy the evidence fragments literally from the reviews. Do not invent aspects that are not in them.
+
+PRODUCT: B085BB7B1M
+Number of reviews: 431 (positive: 388, neutral: 20, negative: 23)
+Average rating: 4.6 / 5
+
+=== POSITIVE REVIEWS ===
+- [5 stars] These are great. They're a bit scratchy at first: Ahh.the exfoliating goodness of a Japanese wash cloth. These are great. They're a bit scratchy at first, but they mellow out after a few uses. They're a good length so it's easy to wash your back. I like these for the exfoliating, but also because the nylon dries so much quicker than a cloth washcloth, which is especially nice if you live in a humid environment.
+- [5 stars] Great for the shower: Received one of these years ago and needed to replace it - These are great shower clothes that make washing your back easy and they dry fast
+- [5 stars] Very effective!: This product is very easy to use and effective! Makes cleaning your back and hard to reach spots easy, and also provides great exfoliation.
+- [5 stars] Beats a loofah, hands down!: Very handy. Stretchy and effective. Also, easily washed/cleaned. Glad I bought it. Great for removal of itchy dry winter skin on my back.
+- [5 stars] Prepare To Actually Feel Clean!: This is a game-changing scrub-a-dub. Get the 3-pack and share with family, friends, etc. Pretty much great for everyone.and now you can reach your back without a loofa on a stick!
+
+=== NEUTRAL REVIEWS ===
+- [3 stars] great but discolors: I love this item. It scrubs amazingly. It is washable, but it discolors. Would be much better if it came without being dyed (natural color).
+- [3 stars] ordered 3 pack only got 2: I love this product but I'm really bummed out that I was shorted one, since I paid for the 3 pack.
+- [3 stars] Good for price. Not the best quality: Not the quality I was expecting, but it does do the job.
+
+I was searching for the straight line thread design.
+- [3 stars] Really, really big! Much too big for a ...: Really, really big! Much too big for a washcloth.
+- [2 stars] Strong horrible smell: I give 2 star because the yellow one come with a strong horrible smell that even I washed it still smell bad. The others two is okay. Quality is base on the cost of the product so it's okay.
+
+=== NEGATIVE REVIEWS ===
+- [1 stars] I had read a review of how great these were....: Waste of money.like scouring pads for you skin.
+- [1 stars] Not what I expected: large poly rag, prefer the loofa, not my cup o' tea.
+- [1 stars] knockoff: I've been using this all my life, bought them from asian markets, and was happy to find a good price on Amazon. I just opened and used it and it's not the same as the one they sell at Asian markets. This is much softer knock off version. Original one scrubs the shi* out of you, which is what I like about it.
+- [1 stars] Very rough and harsh scrub for your skin.: Will use for cleaning. Too rough for skin.
+- [1 stars] Very rough!!: Way too rough. It hurts and irritates my skin.

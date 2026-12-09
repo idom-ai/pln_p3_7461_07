@@ -1,0 +1,52 @@
+You are an opinion mining system. Below are customer reviews of one beauty product,
+grouped by polarity. Identify the aspects customers talk about: product features (e.g. scent,
+texture, packaging, price, size, effectiveness, durability) and usage contexts (e.g. type of user,
+skin or hair type, situation of use).
+
+Answer ONLY with a JSON object with this format:
+{
+  "aspects": [
+    {
+      "aspect": "short name of the aspect",
+      "type": "feature" or "usage context",
+      "polarity": "positive", "negative" or "mixed",
+      "evidence": ["exact fragment copied from a review", "..."]
+    }
+  ],
+  "summary": "one or two sentences with the overall opinion"
+}
+Copy the evidence fragments literally from the reviews. Do not invent aspects that are not in them.
+
+PRODUCT: B0BM4GX6TT
+Number of reviews: 366 (positive: 268, neutral: 51, negative: 47)
+Average rating: 4.0 / 5
+
+=== POSITIVE REVIEWS ===
+- [5 stars] Great stuff!: Wow, I've been paying too much to have this done at the salon! I love this. no need to draw in eyebrows everyday. The color is very natural, and it's easy to use. I would recommend to anyone looking to darken their eyebrows.
+- [5 stars] Does the job and I am very pleased with this product: A little dark at first but the color mellows after a day or so and stays quite awhile.
+- [5 stars] Great color: I used this on my eyebrows and I absolutely love the outcome. I no longer have to fill in my eyebrows daily.
+- [5 stars] Great!: So easy to use! Doesn't hurt or burn, lasts about 5 to 6 weeks on my eyebrows! I love it
+- [5 stars] Five Stars: Great product, saves me the hassle and expense of visiting the salon.
+
+=== NEUTRAL REVIEWS ===
+- [3 stars] Short lived but natural results: The product works and looks very natural. Buut I have to keep it on for 12 min to look filled in and it only lasts a week or o before I have to dye again. (No my face isn't oily actually a touch dry)
+- [3 stars] Some Issues: I returned the 1st box which was used & had fingerprint smudges on the developer bottle. The 2nd box was fine.
+
+Do an allergy test if you have sensitive skin. My mom did the test on her arm and woke up with the area red & puffy.
+
+But ultimately I like this tint kit. It works well on my eyebrows. I used the method of putting on a layer, wiping it off after 30 seconds, checking, then adding another layer until I was happy with the results.
+
+The tint lasts about 10 days, more if you apply it darker at first. If you are applying for event, do so maybe 3 days before so the color can fade a little.
+- [3 stars] Disappointed: This product is easy to use. However, the tint only last a day or so and that was with me avoiding my eyebrows while washing my face.
+- [3 stars] Three Stars: It works.
+- [3 stars] Three Stars: thought it would come out darker than how it really came out
+
+=== NEGATIVE REVIEWS ===
+- [1 stars] No buy this is trash: I hated, bought medium brown and my eyebrow got very clear, and bought dark brown and happened the same thing, the product of the two times arrived open and makes a lot of mess , im not recommend
+- [1 stars] Can't say anything good about this: I gave two stars last time for its lack of color fastness and not being dark enough.
+Have since used it again and found the following additional deficiencies:
+1. The capsules over time fused a little thus hard to pull apart. When you yanked hard enough you spilled half of the powder all over the counter top.
+2. Due to its color not truly being dark brown, I left it on longer this time. Then two things happened: it irritated my skin and stained it badly. Adding insult to injury, the color still didn't last any longer than the first time either. Today is only the third day but I start to notice 
+- [1 stars] USE AT YOUR OWN RISK!!!: I'm not even sure where to start with this product. When I purchased this, it worked well (enough). The tint would last 2 - 4 days MAX. You get 16 tablets so I would retint my eyebrows on selected days. No problem. I got down to my last 5 tablets and was planning to order my next box set. When using 11th tablet I noticed my left eyebrow started to tingle and burn so I quickly removed the prosuct from both eyebrows. The next morning I woke up and the skin under my eyebrow had a major chemical burn. Over the next few weeks my eyebrow began to peel. My skin would continue to constantly shed or pe
+- [1 stars] I am not happy about this: The color said brown and turned out black.
+- [1 stars] Recent batch has been incorrect: Bad batch recently, both boxes came out as light brown. I tint about 20 clients per day.
