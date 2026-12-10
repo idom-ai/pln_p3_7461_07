@@ -1,0 +1,67 @@
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lllcc}
+\toprule
+Corpus & Modelo & Configuración & F1 macro en validación & Elegida \\
+\midrule
+All\_Beauty & MLP + GloVe & congelados, media & 0,628 $\pm$ 0,002 & 0/3 \\
+ &  & entrenables, media & \textbf{0,673 $\pm$ 0,005} & 3/3 \\
+ &  & entrenables, máximo & 0,661 $\pm$ 0,007 & 0/3 \\
+ &  & entrenables, media y máximo & 0,669 $\pm$ 0,007 & 0/3 \\
+\cmidrule(l){2-5}
+ & RNN + GloVe & unidireccional, último estado & 0,684 $\pm$ 0,006 & 0/3 \\
+ &  & bidireccional, último estado & 0,683 $\pm$ 0,008 & 0/3 \\
+ &  & unidireccional, atención & \textbf{0,693 $\pm$ 0,008} & 1/3 \\
+ &  & bidireccional, atención & 0,693 $\pm$ 0,010 & 2/3 \\
+\cmidrule(l){2-5}
+ & MLP + Word2Vec & congelados, media & 0,627 $\pm$ 0,003 & 0/3 \\
+ &  & entrenables, media & 0,670 $\pm$ 0,002 & 0/3 \\
+ &  & entrenables, máximo & 0,667 $\pm$ 0,005 & 0/3 \\
+ &  & entrenables, media y máximo & \textbf{0,683 $\pm$ 0,007} & 3/3 \\
+\cmidrule(l){2-5}
+ & RNN + Word2Vec & unidireccional, último estado & 0,682 $\pm$ 0,012 & 1/3 \\
+ &  & bidireccional, último estado & 0,665 $\pm$ 0,010 & 0/3 \\
+ &  & unidireccional, atención & \textbf{0,686 $\pm$ 0,009} & 1/3 \\
+ &  & bidireccional, atención & 0,686 $\pm$ 0,007 & 1/3 \\
+\cmidrule(l){2-5}
+ & BERT-tiny & lr = 5e-5 & \textbf{0,684 $\pm$ 0,008} & 2/3 \\
+ &  & lr = 1e-4 & 0,677 $\pm$ 0,009 & 1/3 \\
+ &  & lr = 2e-4 & 0,675 $\pm$ 0,015 & 0/3 \\
+\cmidrule(l){2-5}
+ & BERT-tiny-SST2 & lr = 5e-5 & 0,675 $\pm$ 0,008 & 1/3 \\
+ &  & lr = 1e-4 & 0,664 $\pm$ 0,005 & 0/3 \\
+ &  & lr = 2e-4 & \textbf{0,679 $\pm$ 0,009} & 2/3 \\
+\midrule
+Gift\_Cards & MLP + GloVe & congelados, media & 0,554 $\pm$ 0,017 & 0/3 \\
+ &  & entrenables, media & 0,605 $\pm$ 0,016 & 1/3 \\
+ &  & entrenables, máximo & 0,587 $\pm$ 0,007 & 0/3 \\
+ &  & entrenables, media y máximo & \textbf{0,610 $\pm$ 0,001} & 2/3 \\
+\cmidrule(l){2-5}
+ & RNN + GloVe & unidireccional, último estado & 0,592 $\pm$ 0,018 & 1/3 \\
+ &  & bidireccional, último estado & 0,598 $\pm$ 0,012 & 1/3 \\
+ &  & unidireccional, atención & 0,598 $\pm$ 0,014 & 1/3 \\
+ &  & bidireccional, atención & \textbf{0,599 $\pm$ 0,017} & 0/3 \\
+\cmidrule(l){2-5}
+ & MLP + Word2Vec & congelados, media & 0,568 $\pm$ 0,006 & 0/3 \\
+ &  & entrenables, media & 0,604 $\pm$ 0,024 & 0/3 \\
+ &  & entrenables, máximo & 0,598 $\pm$ 0,003 & 1/3 \\
+ &  & entrenables, media y máximo & \textbf{0,620 $\pm$ 0,018} & 2/3 \\
+\cmidrule(l){2-5}
+ & RNN + Word2Vec & unidireccional, último estado & 0,578 $\pm$ 0,018 & 0/3 \\
+ &  & bidireccional, último estado & 0,597 $\pm$ 0,002 & 0/3 \\
+ &  & unidireccional, atención & \textbf{0,601 $\pm$ 0,004} & 2/3 \\
+ &  & bidireccional, atención & 0,591 $\pm$ 0,006 & 1/3 \\
+\cmidrule(l){2-5}
+ & BERT-tiny & lr = 5e-5 & \textbf{0,622 $\pm$ 0,010} & 2/3 \\
+ &  & lr = 1e-4 & 0,603 $\pm$ 0,010 & 0/3 \\
+ &  & lr = 2e-4 & 0,620 $\pm$ 0,011 & 1/3 \\
+\cmidrule(l){2-5}
+ & BERT-tiny-SST2 & lr = 5e-5 & 0,617 $\pm$ 0,015 & 1/3 \\
+ &  & lr = 1e-4 & 0,600 $\pm$ 0,030 & 1/3 \\
+ &  & lr = 2e-4 & \textbf{0,621 $\pm$ 0,013} & 1/3 \\
+\bottomrule
+\end{tabular}
+\caption{Configuraciones probadas: F1 macro en validación (media $\pm$ desviación de los 3 \textit{folds}) y en cuántos \textit{folds} se eligió. En negrita, la mejor media de cada modelo.}
+\label{tab-configuraciones}
+\end{table}
