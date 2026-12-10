@@ -52,24 +52,45 @@ for fichero in ['resultados_e1.json', 'resultados_e2.json', 'resultados_p2.json'
 
 
 def modelos_de(corpus):
-    """Modelos evaluados en el corpus, en el orden de COLORES."""
+    """
+    Modelos evaluados en el corpus, en el orden de COLORES.
+    Parámetros:
+        corpus (str): nombre del corpus ('Gift_Cards' o 'All_Beauty').
+    """
     presentes = {r['modelo'] for r in resultados if r['corpus'] == corpus}
     return [m for m in COLORES if m in presentes]
 
 
 def de(corpus, modelo):
-    """Resultados (uno por fold) de un modelo en un corpus."""
+    """
+    Resultados (uno por fold) de un modelo en un corpus.
+
+    Parámetros:
+        corpus (str): nombre del corpus.
+        modelo (str): nombre del modelo.
+    """
     return [r for r in resultados if r['corpus'] == corpus and r['modelo'] == modelo]
 
 
 def guardar(fig, nombre):
+    """
+    Guarda una figura en resultados/ y la cierra.
+
+    Parámetros:
+        fig (matplotlib Figure): la figura.
+        nombre (str): nombre del fichero, p. ej. 'f1_macro_Gift_Cards.png'.
+    """
     fig.savefig(os.path.join(CARPETA, nombre), dpi=150)
     plt.close(fig)
     print(f'Guardada resultados/{nombre}')
 
 
 def grafica_f1_macro(corpus):
-    """Barras horizontales: F1 macro de cada modelo (media ± desviación de los folds)."""
+    """
+    Barras horizontales: F1 macro de cada modelo (media ± desviación de los folds).
+    Parámetros:
+        corpus (str): nombre del corpus ('Gift_Cards' o 'All_Beauty').
+    """
     modelos = modelos_de(corpus)
     medias = [np.mean([f1_score(r['y_test'], r['y_pred'], average='macro') for r in de(corpus, m)])
               for m in modelos]
@@ -93,7 +114,13 @@ def grafica_f1_macro(corpus):
 
 
 def grafica_por_clase(corpus, metrica):
-    """Barras agrupadas por clase: F1 o accuracy (recall) de cada clase para cada modelo."""
+    """
+    Barras agrupadas por clase: F1 o accuracy (recall) de cada clase para cada modelo.
+
+    Parámetros:
+        corpus (str): nombre del corpus.
+        metrica (str): 'f1' o 'accuracy'.
+    """
     modelos = modelos_de(corpus)
     valores = {}
     for m in modelos:
@@ -126,7 +153,11 @@ def grafica_por_clase(corpus, metrica):
 
 
 def grafica_loss(corpus):
-    """Un panel por red: pérdida de entrenamiento y de validación en cada época (fold 1)."""
+    """
+    Un panel por red: pérdida de entrenamiento y de validación en cada época (fold 1).
+    Parámetros:
+        corpus (str): nombre del corpus ('Gift_Cards' o 'All_Beauty').
+    """
     modelos = [m for m in modelos_de(corpus) if 'train_loss' in de(corpus, m)[0]]   # la P2 no tiene épocas
     fig, ejes = plt.subplots(1, len(modelos), figsize=(3.2 * len(modelos), 3.4), squeeze=False,
                              layout='constrained')
@@ -150,7 +181,11 @@ def grafica_loss(corpus):
 
 
 def grafica_confusion(corpus):
-    """Una matriz de confusión por modelo, sumando los folds y en % de cada clase real."""
+    """
+    Una matriz de confusión por modelo, sumando los folds y en % de cada clase real.
+    Parámetros:
+        corpus (str): nombre del corpus ('Gift_Cards' o 'All_Beauty').
+    """
     modelos = modelos_de(corpus)
     fig, ejes = plt.subplots(1, len(modelos), figsize=(3.2 * len(modelos), 3.8), squeeze=False,
                              layout='constrained')
@@ -173,8 +208,13 @@ def grafica_confusion(corpus):
 
 
 def tabla(corpus_todos):
-    """CSV con todas las métricas de cada corpus y modelo (media ± desviación de los folds)."""
+    """
+    CSV con todas las métricas de cada corpus y modelo (media ± desviación de los folds).
+    Parámetros:
+        corpus_todos (lista de str): corpus que se incluyen.
+    """
     def media(valores):
+        """Texto 'media ± desviación' de una lista de valores (valores: lista de float)."""
         return f'{np.mean(valores):.3f} ± {np.std(valores):.3f}'
 
     with open(os.path.join(CARPETA, 'tabla_resultados.csv'), 'w', newline='', encoding='utf-8') as f:
@@ -200,8 +240,11 @@ def tabla_latex(corpus_todos):
     """
     Tabla de LaTeX (booktabs): F1 macro, F1 por clase y accuracy de cada modelo y corpus. En cada
     corpus, el mejor valor de cada columna va en negrita.
+    Parámetros:
+        corpus_todos (lista de str): corpus que se incluyen.
     """
     def texto(numero):
+        """numero (float) con 3 decimales y coma decimal, como en la memoria."""
         return f'{numero:.3f}'.replace('.', ',')
 
     # \resizebox (paquete graphicx) ajusta la tabla al ancho del texto
@@ -241,7 +284,12 @@ def tabla_latex(corpus_todos):
 
 
 def nombre_configuracion(texto):
-    """Texto legible de una configuración: "{'entrenable': True, 'resumen': 'media'}" -> 'entrenables, media'."""
+    """
+    Texto legible de una configuración: "{'entrenable': True, 'resumen': 'media'}" -> 'entrenables, media'.
+
+    Parámetros:
+        texto (str): la configuración tal como se guarda en el JSON.
+    """
     parametros = ast.literal_eval(texto)
     partes = []
     if 'lr' in parametros:
@@ -260,8 +308,11 @@ def tabla_configuraciones(corpus_todos):
     """
     Tabla de LaTeX con cada configuración probada: F1 macro en validación (media ± desviación de
     los 3 folds) y en cuántos folds fue la elegida. En negrita, la mejor de cada modelo y corpus.
+    Parámetros:
+        corpus_todos (lista de str): corpus que se incluyen.
     """
     def texto(numero):
+        """numero (float) con 3 decimales y coma decimal, como en la memoria."""
         return f'{numero:.3f}'.replace('.', ',')
 
     lineas = [r'\begin{table}[H]', r'\centering', r'\small', r'\begin{tabular}{lllcc}', r'\toprule',

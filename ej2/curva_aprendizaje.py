@@ -60,7 +60,14 @@ COLORES = {'TF-IDF (P2)': '#a3a29c', 'MLP + GloVe': '#2a78d6', 'RNN + GloVe': '#
 
 
 def configuracion_mas_elegida(corpus, modelo):
-    """La configuración que más folds ganó en validación en el ejercicio 1 o 2 (un diccionario)."""
+    """
+    Parámetros:
+        corpus (str): nombre del corpus.
+        modelo (str): nombre del modelo, p. ej. 'MLP + GloVe'.
+
+    Devuelve:
+        dict: la configuración que más folds ganó en validación en el ejercicio 1 o 2.
+    """
     elegidas = []
     for fichero in ['resultados_e1.json', 'resultados_e2.json']:
         with open(os.path.join(RESULTADOS, fichero)) as f:
@@ -70,7 +77,19 @@ def configuracion_mas_elegida(corpus, modelo):
 
 
 def entrenar(modelo, corpus, datos, train, val, test, glove):
-    """Entrena un modelo con las reviews train (validación val) y devuelve su F1 macro en test."""
+    """
+    Entrena un modelo y lo evalúa en test.
+
+    Parámetros:
+        modelo (str): 'TF-IDF (P2)', 'MLP + GloVe', 'RNN + GloVe' o 'BERT-tiny-SST2'.
+        corpus (str): nombre del corpus.
+        datos (tupla): (tokens, textos, etiquetas) de todas las reviews del corpus.
+        train, val, test (np.ndarray): índices de las reviews de entrenamiento, validación y test.
+        glove (gensim KeyedVectors): embeddings GloVe.
+
+    Devuelve:
+        float: F1 macro en test.
+    """
     tokens, textos, etiquetas = datos
     if modelo == 'TF-IDF (P2)':
         tfidf = TfidfVectorizer(preprocessor=lambda x: x, tokenizer=lambda x: x, token_pattern=None,

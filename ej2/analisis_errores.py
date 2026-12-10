@@ -32,7 +32,13 @@ ADVERSATIVOS = {'but', 'however', 'though', 'although'}
 
 
 def votacion(predicciones):
-    """Para cada review, la clase que más modelos predicen."""
+    """
+    Parámetros:
+        predicciones (lista de np.ndarray): predicciones de cada modelo, en el mismo orden de reviews.
+
+    Devuelve:
+        np.ndarray: para cada review, la clase que más modelos predicen.
+    """
     return np.array([Counter(votos).most_common(1)[0][0] for votos in zip(*predicciones)])
 
 

@@ -18,9 +18,24 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 
 class RNN(nn.Module):
+    """Red recurrente con una capa LSTM sobre los embeddings de palabra."""
 
     def __init__(self, matriz_embeddings, n_clases, entrenable=False, bidireccional=False,
                  resumen='ultimo', unidades=64, dropout=0.3):
+        """
+        Parámetros:
+            matriz_embeddings (np.ndarray): matriz (palabras x dimensión) con la que se inicializa
+                la capa Embedding.
+            n_clases (int): número de clases (3).
+            entrenable (bool): si es True, los embeddings se ajustan al entrenar; si es False, se
+                quedan congelados. Por defecto, False.
+            bidireccional (bool): si es True, la LSTM lee también de derecha a izquierda. Por
+                defecto, False.
+            resumen (str): embedding de documento: 'ultimo' (último estado oculto) o 'atencion'.
+                Por defecto, 'ultimo'.
+            unidades (int): unidades de la LSTM (tamaño del estado oculto). Por defecto, 64.
+            dropout (float): probabilidad de dropout antes de la capa de salida. Por defecto, 0.3.
+        """
         super().__init__()
         self.bidireccional = bidireccional
         self.resumen = resumen
@@ -35,7 +50,14 @@ class RNN(nn.Module):
         self.salida = nn.Linear(dimension, n_clases)
 
     def forward(self, X):
-        # X: (reviews x longitud) con los índices de las palabras; 0 = relleno (siempre al final)
+        """
+        Parámetros:
+            X (torch.Tensor): índices de las palabras (reviews x longitud); 0 = relleno (siempre
+                al final).
+
+        Devuelve:
+            torch.Tensor: logits (reviews x n_clases).
+        """
         E = self.embedding(X)                                   # (reviews x longitud x dim)
         # Para que la LSTM se pare en la última palabra real y no lea el relleno
         longitudes = (X != 0).sum(dim=1).clamp(min=1).cpu()

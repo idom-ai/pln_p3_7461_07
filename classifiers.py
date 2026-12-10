@@ -27,16 +27,38 @@ else:
 
 
 class EmbeddingClassifier(ClassifierMixin, BaseEstimator):
+    """
+    Clasificador de reviews con una red de embeddings estáticos (MLP o RNN), envuelta con skorch.
+    """
 
     def __init__(self, red, matriz, parametros):
-        self.red = red                # clase de la red: MLP o RNN
-        self.matriz = matriz          # matriz de embeddings (embeddings.matriz_embeddings)
-        self.parametros = parametros  # hiperparámetros de la red, p. ej. {'entrenable': True}
+        """
+        Solo guarda los parámetros (contrato de scikit-learn); la red se crea en fit().
+
+        Parámetros:
+            red (clase de torch.nn.Module): clase de la red, MLP o RNN (sin instanciar).
+            matriz (np.ndarray): matriz de embeddings (palabras x dimensión) del fold, de
+                embeddings.matriz_embeddings().
+            parametros (dict): hiperparámetros de la red, p. ej. {'entrenable': True,
+                'resumen': 'media'}.
+        """
+        self.red = red
+        self.matriz = matriz
+        self.parametros = parametros
 
     def fit(self, X, y, X_val, y_val):
         """
-        Entrena la red. X y X_val son matrices de índices (Vectorizador.transform).
-        Se para cuando la pérdida en validación deja de bajar (early stopping).
+        Entrena la red. Se para cuando la pérdida en validación deja de bajar (early stopping).
+
+        Parámetros:
+            X (np.ndarray): matriz (reviews x longitud) de índices de entrenamiento
+                (Vectorizador.transform).
+            y (array de str): clase de cada review de entrenamiento.
+            X_val (np.ndarray): matriz de índices de validación.
+            y_val (array de str): clase de cada review de validación.
+
+        Devuelve:
+            EmbeddingClassifier: el propio clasificador, ya entrenado.
         """
         # PyTorch necesita las clases como números: 'negativas' -> 0, 'neutras' -> 1, 'positivas' -> 2
         self.classes_ = np.unique(y)
@@ -66,7 +88,13 @@ class EmbeddingClassifier(ClassifierMixin, BaseEstimator):
         return self
 
     def predict(self, X):
-        """Devuelve la clase predicha ('negativas', 'neutras' o 'positivas') de cada review."""
+        """
+        Parámetros:
+            X (np.ndarray): matriz (reviews x longitud) de índices.
+
+        Devuelve:
+            np.ndarray: la clase predicha ('negativas', 'neutras' o 'positivas') de cada review.
+        """
         return self.classes_[self.modelo_.predict(X)]
 
 
@@ -74,6 +102,11 @@ class RedBert(torch.nn.Module):
     """BERT preentrenado con una capa de clasificación encima (la añade Hugging Face)."""
 
     def __init__(self, nombre, n_clases):
+        """
+        Parámetros:
+            nombre (str): modelo de Hugging Face, p. ej. 'prajjwal1/bert-tiny'.
+            n_clases (int): número de clases (3).
+        """
         super().__init__()
         # Clase explícita: el config de bert-tiny no trae model_type.
         # ignore_mismatched_sizes: si el modelo ya traía una capa de salida con otro número de clases
@@ -82,7 +115,14 @@ class RedBert(torch.nn.Module):
                                                                   ignore_mismatched_sizes=True)
 
     def forward(self, input_ids, attention_mask):
-        # Devuelve los logits (reviews x n_clases)
+        """
+        Parámetros:
+            input_ids (torch.Tensor): índices de las subpalabras (reviews x longitud).
+            attention_mask (torch.Tensor): 1 en las subpalabras reales y 0 en el relleno.
+
+        Devuelve:
+            torch.Tensor: logits (reviews x n_clases).
+        """
         return self.bert(input_ids=input_ids, attention_mask=attention_mask).logits
 
 
@@ -93,20 +133,43 @@ class BertClassifier(ClassifierMixin, BaseEstimator):
     """
 
     def __init__(self, nombre='prajjwal1/bert-tiny', longitud=128, lr=0.0001):
-        self.nombre = nombre        # modelo de Hugging Face (bert-tiny: 2 capas, 4,4 M de parámetros)
-        self.longitud = longitud    # subpalabras por review
-        self.lr = lr                # tasa de aprendizaje (learning rate) de AdamW
+        """
+        Solo guarda los parámetros (contrato de scikit-learn); BERT se carga en fit().
+
+        Parámetros:
+            nombre (str): modelo de Hugging Face. Por defecto, 'prajjwal1/bert-tiny' (2 capas,
+                4,4 millones de parámetros).
+            longitud (int): subpalabras por review; las demás se cortan. Por defecto, 128.
+            lr (float): tasa de aprendizaje (learning rate) de AdamW. Por defecto, 0.0001.
+        """
+        self.nombre = nombre
+        self.longitud = longitud
+        self.lr = lr
 
     def _tokenizar(self, textos):
-        """Textos -> diccionario con input_ids y attention_mask (tensores reviews x longitud)."""
+        """
+        Parámetros:
+            textos (lista de str): reviews sin tokenizar.
+
+        Devuelve:
+            dict: input_ids y attention_mask, tensores (reviews x longitud).
+        """
         t = self.tokenizador_(list(textos), max_length=self.longitud, padding='max_length',
                               truncation=True, return_tensors='pt')
         return {'input_ids': t['input_ids'], 'attention_mask': t['attention_mask']}
 
     def fit(self, X, y, X_val, y_val):
         """
-        Ajusta BERT. X y X_val son listas de textos (str).
-        Se para cuando la pérdida en validación deja de bajar (early stopping).
+        Ajusta BERT. Se para cuando la pérdida en validación deja de bajar (early stopping).
+
+        Parámetros:
+            X (lista de str): textos de entrenamiento.
+            y (array de str): clase de cada review de entrenamiento.
+            X_val (lista de str): textos de validación.
+            y_val (array de str): clase de cada review de validación.
+
+        Devuelve:
+            BertClassifier: el propio clasificador, ya ajustado.
         """
         self.tokenizador_ = BertTokenizer.from_pretrained(self.nombre)   # bert-tiny solo trae vocab.txt (AutoTokenizer falla en transformers 5)
         self.classes_ = np.unique(y)
@@ -133,5 +196,11 @@ class BertClassifier(ClassifierMixin, BaseEstimator):
         return self
 
     def predict(self, X):
-        """Devuelve la clase predicha ('negativas', 'neutras' o 'positivas') de cada review."""
+        """
+        Parámetros:
+            X (lista de str): textos de las reviews.
+
+        Devuelve:
+            np.ndarray: la clase predicha ('negativas', 'neutras' o 'positivas') de cada review.
+        """
         return self.classes_[self.modelo_.predict(self._tokenizar(X))]

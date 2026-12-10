@@ -14,8 +14,21 @@ from torch import nn
 
 
 class MLP(nn.Module):
+    """Perceptrón multicapa con una capa oculta sobre el embedding de documento."""
 
     def __init__(self, matriz_embeddings, n_clases, entrenable=False, resumen='media', neuronas=128, dropout=0.5):
+        """
+        Parámetros:
+            matriz_embeddings (np.ndarray): matriz (palabras x dimensión) con la que se inicializa
+                la capa Embedding.
+            n_clases (int): número de clases (3).
+            entrenable (bool): si es True, los embeddings se ajustan al entrenar; si es False, se
+                quedan congelados. Por defecto, False.
+            resumen (str): embedding de documento: 'media', 'maximo' o 'media_maximo'. Por
+                defecto, 'media'.
+            neuronas (int): neuronas de la capa oculta. Por defecto, 128.
+            dropout (float): probabilidad de dropout tras la capa oculta. Por defecto, 0.5.
+        """
         super().__init__()
         self.resumen = resumen
         self.embedding = nn.Embedding.from_pretrained(torch.tensor(matriz_embeddings),
@@ -26,7 +39,13 @@ class MLP(nn.Module):
         self.salida = nn.Linear(neuronas, n_clases)
 
     def forward(self, X):
-        # X: (reviews x longitud) con los índices de las palabras; 0 = relleno
+        """
+        Parámetros:
+            X (torch.Tensor): índices de las palabras (reviews x longitud); 0 = relleno.
+
+        Devuelve:
+            torch.Tensor: logits (reviews x n_clases).
+        """
         E = self.embedding(X)                              # (reviews x longitud x dim)
         mascara = (X != 0).unsqueeze(-1)                   # True en las palabras reales
 

@@ -50,9 +50,9 @@ for corpus, nombre in ZIPS.items():
     CORPUS[corpus] = carpeta
 RESULTADOS = os.path.join(RAIZ, 'resultados')
 
-# Modo prueba (python pln_p3_7461_07_e1.py --prueba): pocas reviews y GloVe pequeño, para
-# comprobar en pocos minutos que todo funciona antes de lanzar el experimento completo.
-PRUEBA = '--prueba' in sys.argv
+# Modo prueba (PRUEBA = True): pocas reviews y GloVe pequeño, para comprobar en pocos minutos
+# que todo funciona antes de lanzar el experimento completo.
+PRUEBA = False
 if PRUEBA:
     EMBEDDINGS = {'GloVe': 'glove-wiki-gigaword-100'}
     N_REVIEWS = 3000
@@ -82,7 +82,18 @@ CONFIGURACIONES = {
 def evaluar(corpus, embeddings, textos, etiquetas, folds, vectores):
     """
     Entrena y evalúa cada modelo en los 3 folds de un corpus con unos embeddings.
-    Devuelve una lista con un resultado por modelo y fold.
+
+    Parámetros:
+        corpus (str): nombre del corpus ('Gift_Cards' o 'All_Beauty').
+        embeddings (str): nombre de los embeddings ('GloVe' o 'Word2Vec').
+        textos (lista de listas de str): tokens de cada review (tokenizar()).
+        etiquetas (np.ndarray): clase de cada review.
+        folds (lista de tuplas): índices (train, test) de cada fold.
+        vectores (gensim KeyedVectors): embeddings preentrenados.
+
+    Devuelve:
+        lista de dict: un resultado por modelo y fold (configuración elegida, F1 en validación,
+        pérdidas por época, predicciones en test...).
     """
     resultados = []
     for fold, (train, test) in enumerate(folds, start=1):

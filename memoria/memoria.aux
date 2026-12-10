@@ -44,10 +44,10 @@
 \newlabel{fig-atencion}{{3}{6}{Atención sobre los estados de la LSTM (\texttt {resumen='atencion'} en \texttt {ej1/arquitecturas/rnn.py}). Cada estado $\mathbf {h}_i$ recibe una puntuación $a_i$ (una capa lineal que aprende la red); \textit {softmax} las convierte en pesos $\alpha _i$ que suman 1, y el documento es la suma de los estados ponderada por esos pesos. Los pesos del ejemplo son ilustrativos: la red puede aprender a fijarse en \textit {great} aunque la review fuera más larga.\relax }{figure.caption.6}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.4}Clasificadores (\textit  {classifiers.py})}{6}{subsection.1.4}\protected@file@percent }
 \newlabel{sec-impl-classifiers}{{1.4}{6}{Clasificadores (\textit {classifiers.py})}{subsection.1.4}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Hiperparámetros de entrenamiento (\textit  {classifiers.py}). BERT usa un \textit  {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref  {tab-busqueda}.\relax }}{7}{table.caption.7}\protected@file@percent }
-\newlabel{tab-hiperparametros}{{1}{7}{Hiperparámetros de entrenamiento (\textit {classifiers.py}). BERT usa un \textit {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref {tab-busqueda}.\relax }{table.caption.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.5}Scripts de los ejercicios 1 y 2}{7}{subsection.1.5}\protected@file@percent }
-\newlabel{sec-impl-scripts}{{1.5}{7}{Scripts de los ejercicios 1 y 2}{subsection.1.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Hiperparámetros de entrenamiento (\textit  {classifiers.py}). BERT usa un \textit  {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref  {tab-busqueda}.\relax }}{8}{table.caption.7}\protected@file@percent }
+\newlabel{tab-hiperparametros}{{1}{8}{Hiperparámetros de entrenamiento (\textit {classifiers.py}). BERT usa un \textit {learning rate} y un número de épocas menores porque sus pesos ya vienen entrenados y solo se ajustan. Por qué se fijan estos valores: tabla \ref {tab-busqueda}.\relax }{table.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.5}Scripts de los ejercicios 1 y 2}{8}{subsection.1.5}\protected@file@percent }
+\newlabel{sec-impl-scripts}{{1.5}{8}{Scripts de los ejercicios 1 y 2}{subsection.1.5}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Vectorización de los textos}{9}{section.2}\protected@file@percent }
 \newlabel{sec-vectorizacion}{{2}{9}{Vectorización de los textos}{section.2}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Ejercicio 1: MLP y RNN}{9}{subsection.2.1}\protected@file@percent }
@@ -69,46 +69,49 @@
 \newlabel{sec-resultados-planteamiento}{{4.1}{12}{Planteamiento}{subsection.4.1}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Hiperparámetros: los que se eligen en validación en cada \textit  {fold} y los que se fijan, con el motivo.\relax }}{13}{table.caption.10}\protected@file@percent }
 \newlabel{tab-busqueda}{{4}{13}{Hiperparámetros: los que se eligen en validación en cada \textit {fold} y los que se fijan, con el motivo.\relax }{table.caption.10}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Resultados}{13}{subsection.4.2}\protected@file@percent }
-\newlabel{sec-resultados-tabla}{{4.2}{13}{Resultados}{subsection.4.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Resultados en test (media $\pm $ desviación de los 3 \textit  {folds}, 50.000 reviews por corpus). En la P2, el F1 por clase sale de su matriz de confusión (suma de los 3 \textit  {folds}). En negrita, el mejor valor de cada columna en cada corpus.\relax }}{14}{table.caption.11}\protected@file@percent }
-\newlabel{tab-resultados}{{5}{14}{Resultados en test (media $\pm $ desviación de los 3 \textit {folds}, 50.000 reviews por corpus). En la P2, el F1 por clase sale de su matriz de confusión (suma de los 3 \textit {folds}). En negrita, el mejor valor de cada columna en cada corpus.\relax }{table.caption.11}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit  {folds}), junto al mejor modelo de la práctica 2.\relax }}{14}{figure.caption.12}\protected@file@percent }
-\newlabel{fig-f1-macro}{{4}{14}{F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit {folds}), junto al mejor modelo de la práctica 2.\relax }{figure.caption.12}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces F1 en test de cada clase y modelo (media de los 3 \textit  {folds}).\relax }}{14}{figure.caption.13}\protected@file@percent }
-\newlabel{fig-f1-clase}{{5}{14}{F1 en test de cada clase y modelo (media de los 3 \textit {folds}).\relax }{figure.caption.13}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Matrices de confusión en \textit  {All\_\allowbreak  Beauty} (suma de los 3 \textit  {folds}, en \% de cada clase real).\relax }}{15}{figure.caption.14}\protected@file@percent }
-\newlabel{fig-confusion}{{6}{15}{Matrices de confusión en \textit {All\_Beauty} (suma de los 3 \textit {folds}, en \% de cada clase real).\relax }{figure.caption.14}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Pérdida de entrenamiento y de validación por época en \textit  {All\_\allowbreak  Beauty} (\textit  {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }}{15}{figure.caption.15}\protected@file@percent }
-\newlabel{fig-loss}{{7}{15}{Pérdida de entrenamiento y de validación por época en \textit {All\_Beauty} (\textit {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }{figure.caption.15}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Análisis}{15}{subsection.4.3}\protected@file@percent }
-\newlabel{sec-resultados-analisis}{{4.3}{15}{Análisis}{subsection.4.3}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.1}Comparación con la práctica 2}{15}{subsubsection.4.3.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Precisión y \textit  {recall} de la clase neutra en test (3 \textit  {folds} juntos). Los de la práctica 2 salen de su matriz de confusión.\relax }}{16}{table.caption.16}\protected@file@percent }
-\newlabel{tab-neutras}{{6}{16}{Precisión y \textit {recall} de la clase neutra en test (3 \textit {folds} juntos). Los de la práctica 2 salen de su matriz de confusión.\relax }{table.caption.16}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.2}Por qué no se mejora a la práctica 2}{16}{subsubsection.4.3.2}\protected@file@percent }
-\newlabel{fig-curva}{{4.3.2}{16}{Por qué no se mejora a la práctica 2}{section*.17}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces F1 macro en test por grupos de reviews (3 \textit  {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit  {not}, \textit  {n\textquotesingle t}, \textit  {never}, \textit  {no}, \textit  {nothing} o \textit  {nor}; adversativo: \textit  {but}, \textit  {however}, \textit  {though} o \textit  {although}. En negrita, el mejor de cada fila.\relax }}{17}{table.caption.18}\protected@file@percent }
-\newlabel{tab-errores}{{7}{17}{F1 macro en test por grupos de reviews (3 \textit {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit {not}, \textit {n\textquotesingle t}, \textit {never}, \textit {no}, \textit {nothing} o \textit {nor}; adversativo: \textit {but}, \textit {however}, \textit {though} o \textit {although}. En negrita, el mejor de cada fila.\relax }{table.caption.18}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.3}Análisis de errores}{17}{subsubsection.4.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.4}Comparación entre los modelos neuronales}{17}{subsubsection.4.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.5}Comparación entre corpus}{18}{subsubsection.4.3.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.6}Entrenamiento y selección de hiperparámetros}{18}{subsubsection.4.3.6}\protected@file@percent }
-\newlabel{sec-analisis-entrenamiento}{{4.3.6}{18}{Entrenamiento y selección de hiperparámetros}{subsubsection.4.3.6}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Extracción de opiniones sobre aspectos}{20}{section.5}\protected@file@percent }
-\newlabel{sec-ej3}{{5}{20}{Extracción de opiniones sobre aspectos}{section.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Enfoque}{20}{subsection.5.1}\protected@file@percent }
-\newlabel{sec-ej3-enfoque}{{5.1}{20}{Enfoque}{subsection.5.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Construcción del prompt}{20}{subsection.5.2}\protected@file@percent }
-\newlabel{sec-ej3-prompt}{{5.2}{20}{Construcción del prompt}{subsection.5.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Estructura del prompt para uno de los productos (resumido; el completo está en \textit  {resultados/e3/prompt\_\allowbreak  B0BM4GX6TT.txt}).\relax }}{21}{figure.caption.19}\protected@file@percent }
-\newlabel{fig-prompt}{{8}{21}{Estructura del prompt para uno de los productos (resumido; el completo está en \textit {resultados/e3/prompt\_B0BM4GX6TT.txt}).\relax }{figure.caption.19}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Resultados}{21}{subsection.5.3}\protected@file@percent }
-\newlabel{sec-ej3-resultados}{{5.3}{21}{Resultados}{subsection.5.3}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit  {resultados/e3/aspectos\_\allowbreak  B0BM4GX6TT.json}).\relax }}{21}{table.caption.20}\protected@file@percent }
-\newlabel{tab-aspectos}{{8}{21}{Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit {resultados/e3/aspectos\_B0BM4GX6TT.json}).\relax }{table.caption.20}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusiones}{23}{section.6}\protected@file@percent }
-\newlabel{sec-conclusiones}{{6}{23}{Conclusiones}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Resultados}{14}{subsection.4.2}\protected@file@percent }
+\newlabel{sec-resultados-tabla}{{4.2}{14}{Resultados}{subsection.4.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Resultados en test (media $\pm $ desviación de los 3 \textit  {folds}, 50.000 reviews por corpus). TF-IDF (P2): el mejor modelo de la práctica 2, repetido con los mismos datos. En negrita, el mejor valor de cada columna en cada corpus.\relax }}{14}{table.caption.11}\protected@file@percent }
+\newlabel{tab-resultados}{{5}{14}{Resultados en test (media $\pm $ desviación de los 3 \textit {folds}, 50.000 reviews por corpus). TF-IDF (P2): el mejor modelo de la práctica 2, repetido con los mismos datos. En negrita, el mejor valor de cada columna en cada corpus.\relax }{table.caption.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Configuraciones probadas: F1 macro en validación (media $\pm $ desviación de los 3 \textit  {folds}) y en cuántos \textit  {folds} se eligió. En negrita, la mejor media de cada modelo.\relax }}{15}{table.caption.12}\protected@file@percent }
+\newlabel{tab-configuraciones}{{6}{15}{Configuraciones probadas: F1 macro en validación (media $\pm $ desviación de los 3 \textit {folds}) y en cuántos \textit {folds} se eligió. En negrita, la mejor media de cada modelo.\relax }{table.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit  {folds}). En gris, TF-IDF (P2).\relax }}{16}{figure.caption.13}\protected@file@percent }
+\newlabel{fig-f1-macro}{{4}{16}{F1 macro en test de cada modelo (media $\pm $ desviación de los 3 \textit {folds}). En gris, TF-IDF (P2).\relax }{figure.caption.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces F1 en test de cada clase y modelo (media de los 3 \textit  {folds}).\relax }}{16}{figure.caption.14}\protected@file@percent }
+\newlabel{fig-f1-clase}{{5}{16}{F1 en test de cada clase y modelo (media de los 3 \textit {folds}).\relax }{figure.caption.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Matrices de confusión en \textit  {All\_\allowbreak  Beauty} (suma de los 3 \textit  {folds}, en \% de cada clase real).\relax }}{16}{figure.caption.15}\protected@file@percent }
+\newlabel{fig-confusion}{{6}{16}{Matrices de confusión en \textit {All\_Beauty} (suma de los 3 \textit {folds}, en \% de cada clase real).\relax }{figure.caption.15}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Pérdida de entrenamiento y de validación por época en \textit  {All\_\allowbreak  Beauty} (\textit  {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }}{16}{figure.caption.16}\protected@file@percent }
+\newlabel{fig-loss}{{7}{16}{Pérdida de entrenamiento y de validación por época en \textit {All\_Beauty} (\textit {fold} 1). La línea discontinua marca la época con la que se queda la parada temprana.\relax }{figure.caption.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Análisis}{16}{subsection.4.3}\protected@file@percent }
+\newlabel{sec-resultados-analisis}{{4.3}{16}{Análisis}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.1}Comparación con la práctica 2}{17}{subsubsection.4.3.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Precisión y \textit  {recall} de la clase neutra en test (3 \textit  {folds} juntos).\relax }}{17}{table.caption.17}\protected@file@percent }
+\newlabel{tab-neutras}{{7}{17}{Precisión y \textit {recall} de la clase neutra en test (3 \textit {folds} juntos).\relax }{table.caption.17}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.2}Por qué no se mejora a la práctica 2}{17}{subsubsection.4.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Curva de aprendizaje: F1 macro en test (\textit  {fold} 1 del corpus entero, unas 50.000 reviews) según el número de reviews de entrenamiento y validación (\textit  {ej2/curva\_\allowbreak  aprendizaje.py}). Con unas 30.000 se está en las condiciones de los ejercicios 1 y 2. Cada red usa la configuración que más veces ganó en validación.\relax }}{18}{figure.caption.18}\protected@file@percent }
+\newlabel{fig-curva}{{8}{18}{Curva de aprendizaje: F1 macro en test (\textit {fold} 1 del corpus entero, unas 50.000 reviews) según el número de reviews de entrenamiento y validación (\textit {ej2/curva\_aprendizaje.py}). Con unas 30.000 se está en las condiciones de los ejercicios 1 y 2. Cada red usa la configuración que más veces ganó en validación.\relax }{figure.caption.18}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces F1 macro en test por grupos de reviews (3 \textit  {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit  {not}, \textit  {n\textquotesingle t}, \textit  {never}, \textit  {no}, \textit  {nothing} o \textit  {nor}; adversativo: \textit  {but}, \textit  {however}, \textit  {though} o \textit  {although}. En negrita, el mejor de cada fila.\relax }}{19}{table.caption.19}\protected@file@percent }
+\newlabel{tab-errores}{{8}{19}{F1 macro en test por grupos de reviews (3 \textit {folds} juntos). \%: porcentaje de las reviews del corpus en el grupo. Negación: \textit {not}, \textit {n\textquotesingle t}, \textit {never}, \textit {no}, \textit {nothing} o \textit {nor}; adversativo: \textit {but}, \textit {however}, \textit {though} o \textit {although}. En negrita, el mejor de cada fila.\relax }{table.caption.19}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.3}Análisis de errores}{19}{subsubsection.4.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.4}Comparación entre los modelos neuronales}{19}{subsubsection.4.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.5}Comparación entre corpus}{20}{subsubsection.4.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.3.6}Entrenamiento y selección de hiperparámetros}{20}{subsubsection.4.3.6}\protected@file@percent }
+\newlabel{sec-analisis-entrenamiento}{{4.3.6}{20}{Entrenamiento y selección de hiperparámetros}{subsubsection.4.3.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Extracción de opiniones sobre aspectos}{22}{section.5}\protected@file@percent }
+\newlabel{sec-ej3}{{5}{22}{Extracción de opiniones sobre aspectos}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Enfoque}{22}{subsection.5.1}\protected@file@percent }
+\newlabel{sec-ej3-enfoque}{{5.1}{22}{Enfoque}{subsection.5.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Construcción del prompt}{22}{subsection.5.2}\protected@file@percent }
+\newlabel{sec-ej3-prompt}{{5.2}{22}{Construcción del prompt}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Estructura del prompt para uno de los productos (resumido; el completo está en \textit  {resultados/e3/prompt\_\allowbreak  B0BM4GX6TT.txt}).\relax }}{23}{figure.caption.20}\protected@file@percent }
+\newlabel{fig-prompt}{{9}{23}{Estructura del prompt para uno de los productos (resumido; el completo está en \textit {resultados/e3/prompt\_B0BM4GX6TT.txt}).\relax }{figure.caption.20}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Resultados}{23}{subsection.5.3}\protected@file@percent }
+\newlabel{sec-ej3-resultados}{{5.3}{23}{Resultados}{subsection.5.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit  {resultados/e3/aspectos\_\allowbreak  B0BM4GX6TT.json}).\relax }}{23}{table.caption.21}\protected@file@percent }
+\newlabel{tab-aspectos}{{9}{23}{Aspectos extraídos para el tinte de cejas (6 de los 10; el resto en \textit {resultados/e3/aspectos\_B0BM4GX6TT.json}).\relax }{table.caption.21}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusiones}{25}{section.6}\protected@file@percent }
+\newlabel{sec-conclusiones}{{6}{25}{Conclusiones}{section.6}{}}
 \bibcite{bengfort2018}{1}
 \bibcite{glove}{2}
 \bibcite{word2vec}{3}
@@ -116,4 +119,4 @@
 \bibcite{bert-tiny}{5}
 \bibcite{sst2}{6}
 \bibcite{skorch}{7}
-\gdef \@abspage@last{25}
+\gdef \@abspage@last{27}

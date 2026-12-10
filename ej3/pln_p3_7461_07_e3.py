@@ -89,7 +89,16 @@ MAX_TOKENS = 2048        # tope de tokens de la respuesta, por si el modelo entr
 
 
 def construir_prompt(asin, reviews):
-    """Prompt estructurado: datos del producto, reviews de cada polaridad e instrucciones."""
+    """
+    Prompt estructurado: instrucciones, datos del producto y reviews de cada polaridad.
+
+    Parámetros:
+        asin (str): identificador del producto (parent_asin).
+        reviews (lista de dict): reviews del producto (de JsonCorpusReader.docs()).
+
+    Devuelve:
+        str: el prompt.
+    """
     reparto = Counter(r['category'] for r in reviews)
     media = sum(r['rating'] for r in reviews) / len(reviews)
     lineas = [INSTRUCCIONES, '',

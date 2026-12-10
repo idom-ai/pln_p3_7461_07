@@ -60,7 +60,7 @@ enunciado: el código de los tres ejercicios (\textit{src/}), los resultados del
 \begin{small}
 \begin{verbatim}
 pln_p3_7461_07/
-|-- pln_p3_7461_07_memoria.pdf      este informe
+|-- pln_p3_7461_07_informe.pdf      este informe
 |-- resultados_e3/                  ejercicio 3: 3 productos de All_Beauty
 |   |-- prompt_<producto>.txt       prompt que se envia al LLM
 |   `-- aspectos_<producto>.json    respuesta: aspectos, polaridad, evidencias y resumen
@@ -372,7 +372,21 @@ y aplica la parada temprana. Los dos usan:
 \noindent A diferencia de la práctica 2, no hay un \texttt{Pipeline} de \textit{Scikit-learn}: la matriz de embeddings
 depende del vocabulario, que solo se conoce tras ajustar el \texttt{Vectorizador} con el entrenamiento de cada
 \textit{fold}, así que el \texttt{Vectorizador} y la matriz se construyen en el script, una vez por \textit{fold}, y se pasan
-al clasificador. Los hiperparámetros de entrenamiento son:
+al clasificador.
+
+\noindent \textbf{La red y la matriz en el constructor.} \texttt{EmbeddingClassifier} recibe en el \texttt{\_\_init\_\_} la
+clase de la red y la matriz de embeddings, algo que se nos desaconsejó en la práctica 2. Se hace así porque:
+
+\begin{enumerate}
+    \item La matriz depende del vocabulario de cada \textit{fold}, así que no se puede crear dentro del clasificador sin
+    llevarle también los textos y los embeddings: tiene que llegar de fuera, ya construida.
+    \item Se respeta el contrato de \textit{Scikit-learn}: el \texttt{\_\_init\_\_} solo guarda cada argumento en un atributo
+    con el mismo nombre, sin copiarlo ni construir nada, así que \texttt{get\_params()} y \texttt{set\_params()} funcionan.
+    \item Se pasa la \textbf{clase} de la red, no un objeto ya creado: la red se construye dentro de \texttt{fit} (la crea
+    \textit{skorch}), así que cada entrenamiento empieza con una red nueva y dos configuraciones nunca comparten pesos.
+\end{enumerate}
+
+\noindent Los hiperparámetros de entrenamiento son:
 
 \begin{table}[H]
 \centering
@@ -653,23 +667,20 @@ influía. \\
 \end{table}
 
 \noindent En total son 8 configuraciones por embedding en el ejercicio 1 (96 entrenamientos) y 3 \textit{learning rates}
-por modelo en el ejercicio 2 (36 entrenamientos).
+por modelo en el ejercicio 2 (36 entrenamientos). Antes se hizo una primera ejecución más reducida (MLP con embeddings
+congelados o entrenables, RNN uni- o bidireccional con embeddings congelados y BERT con 1e-4), de la que salen algunas de
+estas decisiones.
 
 \noindent Como en la práctica 2, la métrica principal es el F1 macro, porque con clases tan desbalanceadas la
-\textit{accuracy} premia predecir casi todo positivo. Todo se ejecutó con GPU. \pendiente{tiempos de ejecución de cada
-script}
+\textit{accuracy} premia predecir casi todo positivo. Todo se ejecutó con GPU (NVIDIA, Windows): el ejercicio 1 tardó 66
+minutos; el 2, 42; la referencia de la P2, 11; la curva de aprendizaje, 91, y el análisis de errores, 19.
 
 \subsection{Resultados}
 \label{sec-resultados-tabla}
 
-\noindent \pendiente{regenerar las tablas y figuras de esta sección con la nueva ejecución (las actuales son de la primera:
-RNN con embeddings congelados y sin atención, BERT sin elegir el \textit{learning rate} y la P2 de la práctica 2).}
-
 \input{../resultados/tabla_resultados.tex}
 
-\IfFileExists{../resultados/tabla_configuraciones.tex}{\input{../resultados/tabla_configuraciones.tex}}{\noindent
-\pendiente{tabla de configuraciones (\textit{tabla\_configuraciones.tex}): F1 en validación de cada configuración y cuántas
-veces se eligió.}}
+\input{../resultados/tabla_configuraciones.tex}
 
 \begin{figure}[H]
     \centering
@@ -684,8 +695,7 @@ veces se eligió.}}
         \includegraphics[width=\linewidth]{../resultados/f1_macro_All_Beauty.png}
         \caption{\textit{All\_Beauty}}
     \end{subfigure}
-    \caption{F1 macro en test de cada modelo (media $\pm$ desviación de los 3 \textit{folds}), junto al mejor modelo de la
-    práctica 2.}
+    \caption{F1 macro en test de cada modelo (media $\pm$ desviación de los 3 \textit{folds}). En gris, TF-IDF (P2).}
     \label{fig-f1-macro}
 \end{figure}
 
@@ -724,35 +734,35 @@ veces se eligió.}}
 \subsection{Análisis}
 \label{sec-resultados-analisis}
 
-\noindent \pendiente{rehacer el análisis con la nueva ejecución. Los números de esta sección son de la primera ejecución.}
-
-\noindent Además de la tabla \ref{tab-resultados}, el script \textit{ej2/analisis\_errores.py} analiza los errores review a
-review. Como la práctica 2 solo guardó métricas, repite su mejor modelo (TF-IDF con bigramas y pesos \texttt{balanced}) en
-los mismos \textit{folds} y con los mismos tokens que el ejercicio 1. Esta réplica, sin lematizar, da un F1 macro de 0,656 en
-\textit{Gift\_Cards} y 0,713 en \textit{All\_Beauty}, algo más que la práctica 2 con lemas (0,635 y 0,706).
+\noindent Además de la tabla \ref{tab-resultados}, \textit{ej2/analisis\_errores.py} analiza los errores review a review
+con las predicciones de los tres JSON (tabla \ref{tab-errores}). La referencia, TF-IDF (P2), es el mejor modelo de la
+práctica 2 repetido con los mismos datos y tokens que las redes: da un F1 macro de 0,655 en \textit{Gift\_Cards} y 0,710
+en \textit{All\_Beauty} (0,635 y 0,706 en la práctica 2, con lemas y el \textit{fold} entero). Es la comparación con los
+algoritmos de clasificación supervisada que pide el enunciado: aunque este cita la práctica 1, esos algoritmos se
+entrenaron en la práctica 2.
 
 \subsubsection{Comparación con la práctica 2}
 
-\noindent \textbf{Resumen:} ningún modelo neuronal supera al modelo lineal con TF-IDF, ni en F1 macro ni en ninguna clase.
+\noindent \textbf{Resumen:} ningún modelo neuronal supera a TF-IDF, ni en F1 macro ni en ninguna clase, aunque se quedan
+cerca: a 2,6 puntos en \textit{Gift\_Cards} y a 1,4 en \textit{All\_Beauty}.
 
 \begin{enumerate}
-    \item \textbf{F1 macro:} el mejor modelo neuronal se queda a 1,4 puntos en \textit{Gift\_Cards} (0,621 de
-    BERT-tiny-SST2 frente a 0,635) y a 1,9 en \textit{All\_Beauty} (0,687 de RNN + Word2Vec frente a 0,706). Frente a la
-    réplica sin lematizar, la distancia es de 3,5 y 2,6 puntos.
-    \item \textbf{Por clase} (tabla \ref{tab-resultados}): la práctica 2 gana en las tres clases. La diferencia más grande
-    está en las neutras (0,273 frente a 0,248 del mejor modelo neuronal en \textit{Gift\_Cards}, y 0,513 frente a 0,485 en
-    \textit{All\_Beauty}); en las negativas y las positivas es de 0,1 a 1,4 puntos.
-    \item \textbf{En las neutras, los modelos neuronales aciertan más, pero con menos precisión} (tabla
-    \ref{tab-neutras}): el \textit{recall} es casi siempre mayor que en la práctica 2, pero la precisión baja de 0,21 a
-    0,15--0,18 en \textit{Gift\_Cards} y de 0,45 a 0,36--0,41 en \textit{All\_Beauty}. Predicen «neutra» más veces, sobre
-    todo en positivas, y el F1 baja.
-    \item \textbf{Cometen los mismos errores que la práctica 2, no otros:} la réplica y el mejor modelo neuronal coinciden
-    en el 90\,\% de las reviews de \textit{Gift\_Cards} y el 84\,\% de \textit{All\_Beauty} ($\kappa$ de Cohen de 0,63 y
-    0,69). Si se combinan los 7 modelos por votación, el F1 macro (0,643 y 0,708) queda por debajo de la réplica sola: los
-    modelos neuronales no aportan nada que TF-IDF no tenga.
-    \item \textbf{Coste:} el modelo lineal entrena en unos 10 segundos en CPU; los neuronales, entre 6 segundos (MLP) y más
-    de un minuto (RNN) por configuración y \textit{fold}, con GPU, y además necesitan descargar los embeddings (400 MB y
-    1,6 GB) o el modelo preentrenado.
+    \item \textbf{F1 macro} (tabla \ref{tab-resultados}): el mejor modelo neuronal es BERT en \textit{Gift\_Cards} (0,629,
+    los dos) y RNN + GloVe en \textit{All\_Beauty} (0,696), frente a 0,655 y 0,710 de TF-IDF. Las dos distancias son
+    mayores que la desviación entre \textit{folds} del mejor modelo neuronal (0,011 y 0,005).
+    \item \textbf{Por clase:} TF-IDF gana en las tres. En \textit{All\_Beauty}, la diferencia está casi toda en las
+    neutras (0,519 frente a 0,489; en negativas y positivas, 0,3 y 1,0 puntos). En \textit{Gift\_Cards} se reparte: 2,4
+    puntos en negativas, 1,4 en neutras y 2,0 en positivas.
+    \item \textbf{Las redes predicen «neutra» demasiadas veces} (tabla \ref{tab-neutras}). Con los pesos de clase, aciertan
+    casi siempre tantas neutras como TF-IDF o más (en \textit{Gift\_Cards}, el doble: \textit{recall} de 0,39--0,51 frente a 0,24), pero
+    con mucha menos precisión (0,15--0,19 frente a 0,33). El precio son las positivas: en \textit{Gift\_Cards}, entre el
+    5 y el 9\,\% acaban como neutras, frente al 1,3\,\% con TF-IDF. Como hay 26 veces más positivas que neutras, esos
+    errores llenan la clase neutra de falsos positivos.
+    \item \textbf{Cometen casi los mismos errores que TF-IDF:} el mejor modelo neuronal y TF-IDF coinciden en el 91\,\% de las
+    reviews de \textit{Gift\_Cards} y el 87\,\% de \textit{All\_Beauty} ($\kappa$ de Cohen de 0,66 y 0,75). Combinando los 7
+    modelos por votación se obtiene 0,653 y 0,710: no mejora a TF-IDF solo. Las redes no aportan nada que TF-IDF no tenga.
+    \item \textbf{Coste:} TF-IDF entrena en 1--6 segundos en CPU. Las redes, con GPU, tardan 6--8 s (MLP) y 36--55 s (RNN y
+    BERT) por entrenamiento, y necesitan descargar los embeddings (400 MB y 1,6 GB) o el modelo preentrenado.
 \end{enumerate}
 
 \begin{table}[H]
@@ -764,138 +774,139 @@ los mismos \textit{folds} y con los mismos tokens que el ejercicio 1. Esta répl
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 Modelo & Precisión & \textit{Recall} & Precisión & \textit{Recall} \\
 \midrule
-MLP + GloVe     & 0,15 & 0,54 & 0,39 & 0,60 \\
-RNN + GloVe     & 0,15 & 0,47 & 0,39 & 0,60 \\
-MLP + Word2Vec  & 0,16 & 0,52 & 0,39 & 0,63 \\
-RNN + Word2Vec  & 0,15 & 0,53 & 0,41 & 0,60 \\
-BERT-tiny       & 0,17 & 0,46 & 0,36 & 0,67 \\
-BERT-tiny-SST2  & 0,18 & 0,41 & 0,40 & 0,56 \\
+MLP + GloVe     & 0,15 & 0,48 & 0,39 & 0,62 \\
+RNN + GloVe     & 0,18 & 0,49 & 0,42 & 0,59 \\
+MLP + Word2Vec  & 0,16 & 0,43 & 0,42 & 0,53 \\
+RNN + Word2Vec  & 0,16 & 0,51 & 0,40 & 0,63 \\
+BERT-tiny       & 0,19 & 0,39 & 0,42 & 0,59 \\
+BERT-tiny-SST2  & 0,19 & 0,44 & 0,40 & 0,62 \\
 \midrule
-Práctica 2      & 0,21 & 0,38 & 0,45 & 0,59 \\
+TF-IDF (P2)     & 0,33 & 0,24 & 0,46 & 0,60 \\
 \bottomrule
 \end{tabular}
-\caption{Precisión y \textit{recall} de la clase neutra en test (3 \textit{folds} juntos). Los de la práctica 2 salen de
-su matriz de confusión.}
+\caption{Precisión y \textit{recall} de la clase neutra en test (3 \textit{folds} juntos).}
 \label{tab-neutras}
 \end{table}
 
 \subsubsection{Por qué no se mejora a la práctica 2}
 
-\noindent \textbf{Resumen:} hay pocos datos para una red, sobre todo de neutras; las reviews largas se recortan; los modelos
-son pequeños y los embeddings no son del dominio; y TF-IDF con bigramas ya captura casi todo lo que decide la clase.
+\noindent \textbf{Resumen:} sobre todo, faltan datos: con unas 100.000 reviews la distancia se reduce y la RNN empata con
+TF-IDF en \textit{All\_Beauty}. Además, las reviews largas se recortan, los modelos son pequeños y TF-IDF con bigramas ya
+recoge casi todo lo que decide la clase.
 
 \begin{enumerate}
-    \item \textbf{Pocos datos, sobre todo de neutras.} \pendiente{conclusión de la curva de aprendizaje (figura
-    \ref{fig-curva}): si las redes suben más que TF-IDF con 60.000 y 100.000 reviews.} Cada red entrena con unas 30.000
-    reviews, de las que solo unas
-    1.000 son neutras en \textit{Gift\_Cards} y 4.200 en \textit{All\_Beauty}. Con tan pocos ejemplos, un modelo lineal
-    sobre TF-IDF aprende bien, pero una red con millones de parámetros sobreajusta enseguida (apartado
-    \ref{sec-analisis-entrenamiento}). Hay margen con más datos: con todas las reviews (unas 150.000), el modelo lineal de la
-    práctica 2 sube 1 o 2 puntos (de 0,631 a 0,648 en \textit{Gift\_Cards} y de 0,706 a 0,718 en \textit{All\_Beauty}, con
-    \texttt{LogisticRegression}), y una red debería ganar más.
-    \item \textbf{Las reviews largas se recortan.} Las redes solo ven los primeros 100 tokens (128 subpalabras en BERT), y
-    es donde más pierden frente a TF-IDF, que usa la review entera (tabla \ref{tab-errores}). Con más de 100 tokens, el mejor
-    modelo neuronal se queda a 3,9 puntos en \textit{Gift\_Cards} y a 8,5 en \textit{All\_Beauty}; con 10 tokens o menos,
-    a 1,8 y 1,9 puntos. Afecta a pocas reviews (el 2\,\% y el 7\,\%), así que explica solo una parte.
+    \item \textbf{Pocos datos} (figura \ref{fig-curva}). Con 30.000 reviews, las condiciones de los ejercicios 1 y 2, solo hay
+    unas 1.000 neutras de entrenamiento en \textit{Gift\_Cards} y 4.200 en \textit{All\_Beauty}. En la curva de aprendizaje:
+    \begin{enumerate}
+        \item De 10.000 a unas 100.000 reviews, las redes mejoran más que TF-IDF: la RNN, 9,7 puntos en
+        \textit{All\_Beauty} (TF-IDF, 4,3) y el MLP, 8,9 en \textit{Gift\_Cards} (TF-IDF, 6,0).
+        \item La distancia entre TF-IDF y la mejor red se reduce: de 4,4 a 2,3 puntos en \textit{Gift\_Cards} y de 3,4 a 0
+        en \textit{All\_Beauty}, donde la RNN iguala a TF-IDF con unas 100.000 reviews (0,719 los dos).
+        \item TF-IDF también sigue mejorando, así que, con los datos disponibles, ninguna red lo supera con claridad.
+        \item La curva es de un solo \textit{fold} y una sola ejecución, y tiene ruido: BERT (en los dos corpus) y la RNN de
+        \textit{Gift\_Cards} bajan en el último punto. Hay que leerla como una tendencia.
+    \end{enumerate}
+    \item \textbf{Las reviews largas se recortan} (tabla \ref{tab-errores}). Las redes solo ven las primeras 100 palabras
+    (128 subpalabras en BERT) y TF-IDF, la review entera. Con más de 100 palabras, el mejor modelo neuronal se queda a 2,8
+    puntos en \textit{Gift\_Cards} y a 4,9 en \textit{All\_Beauty}; con 10 o menos, a 0,7 en los dos. Son pocas reviews
+    (el 2\,\% y el 7\,\%), así que explica solo una parte.
     \item \textbf{Modelos pequeños.} BERT-tiny tiene 2 capas de 128 dimensiones (4,4 millones de parámetros, frente a los
     110 de BERT-base), la LSTM 64 unidades y el MLP una capa oculta de 128. Son los que caben en un ordenador personal con
-    tres \textit{folds} y dos corpus, pero tienen poca capacidad para aprovechar el contexto.
-    \item \textbf{Embeddings de otro dominio.} GloVe se entrenó con Wikipedia y Word2Vec con noticias, no con reviews:
-    congelados, el MLP pierde entre 1,6 y 7,5 puntos de F1 en validación. Para adaptarlos hay que entrenarlos, y entonces son
-    entre 1,9 y 3,5 millones de parámetros más (vocabulario $\times$ 300) que ajustar con las mismas 30.000 reviews.
-    \item \textbf{Menos entrenamiento y menos ajuste que en la práctica 2.} El 10\,\% del entrenamiento se reserva para la
-    validación y la parada temprana, y solo se buscan dos configuraciones por modelo. La práctica 2 entrenaba con el
-    \textit{fold} entero y elegía entre decenas de configuraciones.
-    \item \textbf{TF-IDF con bigramas ya captura lo que decide la clase.} La mitad de las reviews de \textit{Gift\_Cards}
-    tiene 10 tokens o menos (mediana 10; 22 en \textit{All\_Beauty}), y la clase la deciden unas pocas palabras y bigramas
-    (\textit{love}, \textit{not work}, \textit{but}...). Los bigramas también recogen la negación: en las reviews con
-    negación, la réplica sigue ganando por 6 y 3 puntos.
+    3 \textit{folds} y 2 corpus. Con modelos más grandes el resultado podría ser otro, pero no se han probado.
+    \item \textbf{Embeddings de otro dominio.} GloVe y Word2Vec no se entrenaron con reviews: congelados, el MLP pierde entre
+    4,5 y 5,6 puntos de F1 en validación (tabla \ref{tab-configuraciones}). Para adaptarlos hay que entrenarlos, y son
+    entre 1,9 y 3,5 millones de parámetros más que ajustar con las mismas 30.000 reviews.
+    \item \textbf{TF-IDF con bigramas ya recoge lo que decide la clase.} La mitad de las reviews de \textit{Gift\_Cards}
+    tiene 10 palabras o menos (mediana de 10; 22 en \textit{All\_Beauty}), y la clase la deciden unas pocas palabras y
+    bigramas (\textit{love}, \textit{not work}, \textit{but}...). Los bigramas también recogen la negación: en las reviews
+    con negación, TF-IDF sigue ganando por 4,5 puntos en \textit{Gift\_Cards} y 1,5 en \textit{All\_Beauty}.
 \end{enumerate}
 
-\IfFileExists{../resultados/curva_aprendizaje.png}{
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{../resultados/curva_aprendizaje.png}
     \caption{Curva de aprendizaje: F1 macro en test (\textit{fold} 1 del corpus entero, unas 50.000 reviews) según el número
     de reviews de entrenamiento y validación (\textit{ej2/curva\_aprendizaje.py}). Con unas 30.000 se está en las condiciones
-    de los ejercicios 1 y 2.}
+    de los ejercicios 1 y 2. Cada red usa la configuración que más veces ganó en validación.}
     \label{fig-curva}
-\end{figure}}{\noindent \pendiente{figura de la curva de aprendizaje (\textit{curva\_aprendizaje.png}).}\phantomsection\label{fig-curva}}
+\end{figure}
 
 \input{../resultados/tabla_errores.tex}
 
 \subsubsection{Análisis de errores}
 
-\noindent \textbf{Resumen:} los errores se concentran en las reviews con opiniones mixtas, y una parte no tiene solución
-porque la etiqueta (las estrellas) no coincide con el texto.
+\noindent \textbf{Resumen:} los errores se concentran en las opiniones mixtas y en las neutras, y una parte no tiene
+solución, porque las estrellas no coinciden con el texto.
 
 \begin{enumerate}
     \item \textbf{Las opiniones mixtas son las más difíciles} (tabla \ref{tab-errores}): con un conector adversativo
-    (\textit{but}, \textit{however}...), el F1 macro baja entre 5 y 13 puntos en todos los modelos. Son el 7\,\% de las
-    reviews de \textit{Gift\_Cards} y el 25\,\% de las de \textit{All\_Beauty}.
-    \item \textbf{La confusión principal es positiva $\leftrightarrow$ neutra} (figura \ref{fig-confusion}): casi nunca
-    se confunden positivas con negativas (2--5\,\%), pero entre el 12 y el 18\,\% de las positivas acaban como neutras. Como
-    hay unas 5 veces más positivas que neutras (26 veces en \textit{Gift\_Cards}), esos errores llenan la clase neutra de
-    falsos positivos.
-    \item \textbf{Hay un techo puesto por los datos.} El 3,6\,\% de las reviews de \textit{Gift\_Cards} y el 8,1\,\% de
-    \textit{All\_Beauty} las fallan los 7 modelos; en las neutras, el 24\,\% y el 15\,\%. Muchas son etiquetas que no
-    coinciden con el texto o que dependen de cómo puntúa cada cliente. Por ejemplo, en \textit{All\_Beauty}:
+    (\textit{but}, \textit{however}...), el F1 macro baja entre 5 y 9 puntos en todos los modelos. Son el 7\,\% de las reviews
+    de \textit{Gift\_Cards} y el 25\,\% de las de \textit{All\_Beauty}.
+    \item \textbf{Casi nunca se confunden positivas y negativas} (figura \ref{fig-confusion}): el 2--4\,\% de las positivas
+    acaba como negativa. Las neutras sí se confunden con las dos: en \textit{All\_Beauty}, entre el 23 y el 32\,\% de las
+    neutras se predice como negativa y entre el 13 y el 16\,\%, como positiva. Una review de 2 o 3 estrellas suele contar un
+    problema.
+    \item \textbf{Hay un límite que ponen los datos.} El 3,7\,\% de las reviews de \textit{Gift\_Cards} y el 8,7\,\% de las de
+    \textit{All\_Beauty} las fallan los 7 modelos; en las neutras, el 29\,\% y el 17\,\%. Muchas son reviews cuyo texto no
+    coincide con las estrellas. Por ejemplo, en \textit{All\_Beauty}:
     \begin{itemize}
         \item \textit{«loved the vibrant colors and uv glow.»}: neutra, y todos predicen positiva.
-        \item \textit{«the open and close system is bad»}: neutra, y todos predicen negativa.
+        \item \textit{«the hair is very dry and brittle i'm very disappointed»}: neutra, y todos predicen negativa.
         \item \textit{«came as stated. not super high quality but good for the price.»}: positiva (4 o 5 estrellas), y
         todos predicen neutra.
         \item \textit{«the spray is better not very happy with the roller style.»}: negativa (1 estrella), y todos
         predicen neutra.
     \end{itemize}
-    \item \textbf{Los modelos neuronales se equivocan de forma algo distinta entre sí:} votando, los 6 juntos llegan a
-    0,633 y 0,700, 1,2 y 1,3 puntos más que el mejor de ellos por separado. Aun así, no alcanzan a la práctica 2.
+    \item \textbf{Las redes se equivocan de forma algo distinta entre sí:} votando, las 6 juntas llegan a 0,643 y 0,703,
+    1,4 y 0,7 puntos más que la mejor por separado, pero siguen por debajo de TF-IDF.
 \end{enumerate}
 
 \subsubsection{Comparación entre los modelos neuronales}
 
-\noindent \textbf{Resumen:} las diferencias entre los seis son de 1 o 2 puntos, casi siempre dentro de la desviación entre
-\textit{folds}; el MLP da lo mismo que el resto por mucho menos coste.
+\noindent \textbf{Resumen:} las diferencias entre los seis son de 1 o 2 puntos. Lo que más pesa es entrenar los embeddings;
+el resumen de la review (media, máximo, atención) y el \textit{learning rate} cambian poco.
 
 \begin{enumerate}
-    \item \pendiente{MLP: media frente a máximo frente a los dos (tabla \ref{tab-configuraciones}).}
-    \item \pendiente{RNN: último estado frente a atención, sobre todo en las reviews largas (tabla \ref{tab-errores}).}
-    \item \pendiente{BERT: qué \textit{learning rate} gana y cuánto cambia el F1 entre ellos.}
-    \item \pendiente{RNN con embeddings entrenables frente a la primera ejecución (congelados).}
-    \item \textbf{MLP frente a RNN:} empatan en F1 macro (diferencias de 0,003 a 0,013), y el MLP entrena unas 10 veces más
-    rápido (6--7 s frente a 47--80 s). El orden de las palabras solo ayuda algo en las reviews de 31 a 100 tokens, con
-    negación o con adversativos de \textit{All\_Beauty}, donde RNN + Word2Vec es el mejor modelo neuronal (0,699, 0,670 y
-    0,613). Son una minoría, y en las cortas, que son la mayoría, el orden no aporta. Con más de 100 tokens, la RNN es la
-    que más pierde (0,430 con GloVe en \textit{Gift\_Cards}): le cuesta recordar el principio de secuencias largas.
-    \item \textbf{Promediar no pierde la negación:} en \textit{Gift\_Cards}, el MLP es mejor que la RNN en las reviews con
-    negación (0,599 frente a 0,566 con GloVe), y en \textit{All\_Beauty} la RNN solo gana por 0,2 y 2 puntos. Con los
-    embeddings entrenables, \textit{not} o \textit{never} acaban llevando por sí solas el peso de lo negativo.
-    \item \textbf{GloVe frente a Word2Vec:} empatan (diferencias de 0,01 como mucho), aunque GloVe cubre entre 3 y 5 puntos
-    más del vocabulario (tabla \ref{tab-cobertura}). Al entrenar los embeddings, los vectores iniciales importan poco.
-    \item \textbf{Embeddings congelados frente a entrenables:} entrenables gana en los 12 \textit{folds}, con entre 1,6 y
-    7,5 puntos más de F1 en validación. Es la decisión que más pesa del ejercicio 1.
-    \item \textbf{LSTM unidireccional frente a bidireccional:} la bidireccional gana en 7 de 12 \textit{folds} (5 de los 6
-    de \textit{Gift\_Cards}, y solo 2 de 6 en \textit{All\_Beauty}), con diferencias de 1 o 2 puntos. No hay una ganadora
-    clara.
-    \item \textbf{BERT:} es el mejor modelo neuronal en \textit{Gift\_Cards}, sobre todo en las reviews cortas (0,554
-    frente a 0,529--0,538 con 10 tokens o menos), y en \textit{All\_Beauty} empata con el resto. Tarda lo mismo que la RNN
-    (45--60 s), sin contar la tokenización.
-    \item \textbf{BERT-tiny-SST2 frente a BERT-tiny:} partir de un modelo ya ajustado a sentimiento mejora 0,7 puntos en
-    \textit{Gift\_Cards} y nada en \textit{All\_Beauty}. Donde más ayuda es en las opiniones mixtas (+5 puntos en
-    \textit{Gift\_Cards} y +2,4 en \textit{All\_Beauty}), pero predice menos neutras (\textit{recall} 0,41 frente a 0,46 y
-    0,56 frente a 0,67): SST-2 solo distingue positivo de negativo.
+    \item \textbf{Embeddings congelados o entrenables} (tabla \ref{tab-configuraciones}): con entrenables, el MLP gana en
+    los 12 \textit{folds}, con entre 4,5 y 5,6 puntos más de F1 en validación. Es la decisión que más pesa del ejercicio 1.
+    \item \textbf{MLP: media, máximo o los dos.} Concatenar media y máximo es lo que más se elige (7 de 12 \textit{folds}) y
+    es la mejor media en 3 de los 4 casos, con hasta 1,6 puntos más que la media sola (\textit{Gift\_Cards} con Word2Vec).
+    El máximo solo es siempre peor que la media (de 0,3 a 1,8 puntos) y solo se elige una vez: una palabra muy marcada
+    ayuda, pero no basta para resumir la review.
+    \item \textbf{RNN: último estado o atención.} La atención se elige en 9 de 12 \textit{folds} y su media en validación
+    es igual o mejor en los 4 casos, aunque por poco (0,1 a 0,9 puntos, dentro de la desviación). Donde se nota es en las
+    reviews largas (tabla \ref{tab-errores}): con más de 100 palabras, la RNN supera al MLP en 4 a 6 puntos en
+    \textit{Gift\_Cards}, porque no tiene que meter toda la review en el último estado.
+    \item \textbf{Uni- o bidireccional:} la bidireccional se elige en 5 de 12 \textit{folds}, con diferencias de 1 o 2
+    puntos. No hay ventaja clara.
+    \item \textbf{MLP frente a RNN:} en \textit{All\_Beauty}, la RNN gana por 1,2 a 1,5 puntos con GloVe (0,696 frente a
+    0,681--0,684), y lo hace en las reviews de más de 10 palabras, con negación o con adversativos. En \textit{Gift\_Cards},
+    con la mitad de las reviews de 10 palabras o menos, empatan. El MLP entrena unas 6 veces más rápido (6--8 s frente a
+    36--55 s).
+    \item \textbf{GloVe frente a Word2Vec:} empatan (diferencias de 1 punto como mucho), aunque GloVe cubre entre 3 y 5
+    puntos más del vocabulario (tabla \ref{tab-cobertura}). Al entrenar los embeddings, los vectores iniciales importan poco.
+    \item \textbf{BERT:} es el mejor modelo neuronal en \textit{Gift\_Cards} (0,629), sobre todo en las reviews cortas, y
+    el segundo en \textit{All\_Beauty} (0,690). Partir del modelo de sentimiento (SST-2) no aporta nada una vez elegido el
+    \textit{learning rate}: los dos dan lo mismo (0,629 y 0,689--0,690). SST-2 solo distingue positivo de negativo, y la
+    dificultad está en las neutras.
+    \item \textbf{\textit{Learning rate} de BERT:} cambia el F1 en validación hasta 2 puntos, pero no hay un valor que gane
+    siempre: BERT-tiny prefiere 5e-5 y BERT-tiny-SST2, 2e-4, y el valor de la primera ejecución (1e-4) es el peor en 3 de
+    los 4 casos.
+    \item \textbf{Mejora frente a la primera ejecución} (embeddings congelados en la RNN, sin atención ni concatenación, y
+    BERT con 1e-4): las configuraciones nuevas suben el F1 macro hasta 2,4 puntos (la RNN + GloVe, de 0,596 a 0,620 en
+    \textit{Gift\_Cards}; BERT-tiny, de 0,614 a 0,629). La distancia a TF-IDF se reduce, pero no desaparece.
 \end{enumerate}
 
 \subsubsection{Comparación entre corpus}
 
 \begin{enumerate}
-    \item \textbf{\textit{All\_Beauty} se clasifica mejor que \textit{Gift\_Cards}} con todos los modelos (unos 7 puntos de
-    F1 macro), igual que en el anexo de la práctica 2. Sus reviews son más largas (mediana de 22 tokens frente a 10), hablan
-    del producto y tienen 4 veces más neutras (14\,\% frente a 3\,\%).
-    \item \textbf{La mejora viene de las neutras:} su F1 pasa de 0,23--0,25 a 0,46--0,49. El de las negativas sube
-    2--5 puntos y el de las positivas baja 4--5, porque hay más neutras con las que confundirlas. El límite de las neutras lo ponen sobre todo los datos, no el modelo.
-    \item \textbf{En \textit{Gift\_Cards}, las positivas son muy cortas} (mediana de 9 tokens, frente a 30 de las negativas
-    y 28 de las neutras): la longitud ya separa bastante las clases, y por eso el F1 de las positivas es de 0,93 a 0,95 en
+    \item \textbf{\textit{All\_Beauty} se clasifica mejor que \textit{Gift\_Cards}} con todos los modelos (de 6 a 8 puntos
+    de F1 macro), igual que en el anexo de la práctica 2. Sus reviews son más largas (mediana de 22 palabras frente a 10),
+    hablan del producto y tienen 4 veces más neutras (14\,\% frente a 3\,\%).
+    \item \textbf{La mejora viene de las neutras:} su F1 pasa de 0,23--0,26 a 0,47--0,49. El de las negativas cambia poco y
+    el de las positivas baja de 3 a 5 puntos, porque hay más neutras con las que confundirlas.
+    \item \textbf{En \textit{Gift\_Cards}, las positivas son muy cortas} (mediana de 9 palabras, frente a 30 de las negativas
+    y 28 de las neutras): la longitud ya separa bastante las clases, y por eso el F1 de las positivas es de 0,93 a 0,97 en
     todos los modelos.
 \end{enumerate}
 
@@ -904,14 +915,20 @@ porque la etiqueta (las estrellas) no coincide con el texto.
 
 \begin{enumerate}
     \item \textbf{Sobreajuste rápido} (figura \ref{fig-loss}): la pérdida de entrenamiento baja en todas las épocas, pero
-    la de validación empieza a subir enseguida. La mejor época es la 1 o la 2 en el MLP, la 2 o la 3 en BERT y entre la 3 y
-    la 9 en la RNN. Al final, la pérdida de entrenamiento (0,40--0,49) queda muy por debajo de la mejor de validación
-    (0,63--0,69). Sin la parada temprana, todos los modelos memorizarían el entrenamiento.
-    \item \textbf{La validación es fiable:} en el ejercicio 1, el F1 macro de la configuración elegida en validación y su
-    F1 en test se diferencian en menos de 0,01 en todos los casos. Elegir con el 10\,\% del entrenamiento no introduce sesgo.
-    \item \textbf{Estabilidad:} la desviación entre \textit{folds} es de 0,003 a 0,015 en F1 macro, del orden de las
-    diferencias entre modelos neuronales. Por eso esas diferencias no son concluyentes, y la distancia a la práctica 2 (1,4 y 1,9
-    puntos) sí.
+    la de validación empieza a subir enseguida. La mejor época es la 1, 2 o 3 en el MLP y la RNN (la 2 en casi todos los
+    \textit{folds} de \textit{All\_Beauty}) y entre la 1 y la 4 en BERT. Al final, la pérdida de entrenamiento (0,27--0,51)
+    queda muy por debajo de la mejor de validación (0,61--0,69). Sin la parada temprana, todos los modelos memorizarían el
+    entrenamiento.
+    \item \textbf{La validación es fiable:} de media, el F1 en validación de la configuración elegida y su F1 en test se
+    diferencian en menos de 0,01 en todos los modelos (como mucho 0,027 en un \textit{fold}). Elegir con el 10\,\% del
+    entrenamiento no introduce sesgo.
+    \item \textbf{Estabilidad:} la desviación entre \textit{folds} es de 0,002 a 0,017 en F1 macro, del orden de las
+    diferencias entre modelos neuronales. Por eso esas diferencias no son concluyentes, y la distancia a TF-IDF (2,6 y
+    1,4 puntos) sí.
+    \item \textbf{Semilla:} se nos olvidó fijar la semilla de \textit{PyTorch} (\texttt{torch.manual\_seed}). Las
+    particiones de los datos (semilla 42) y los vectores aleatorios de las palabras sin embedding sí son siempre los
+    mismos, pero la inicialización de los pesos, el orden de los lotes y el \textit{dropout} cambian en cada ejecución.
+    Repetir los experimentos daría resultados algo distintos, del orden de la desviación entre \textit{folds}.
 \end{enumerate}
 
 \newpage
@@ -1063,19 +1080,19 @@ quality.»}} \\
 \label{sec-conclusiones}
 
 \begin{enumerate}
-    \item Con el mismo corpus y los mismos \textit{folds}, los modelos neuronales (MLP, LSTM y BERT pequeños) se quedan a
-    1,4 y 1,9 puntos de F1 macro del modelo lineal con TF-IDF de la práctica 2, y por debajo en las tres clases. Cometen
+    \item Con los mismos datos y \textit{folds}, los modelos neuronales pequeños (MLP, LSTM y BERT de 2 capas) se quedan a
+    2,6 y 1,4 puntos de F1 macro del modelo lineal con TF-IDF de la práctica 2, y por debajo en las tres clases. Cometen
     casi los mismos errores, así que combinarlos con él tampoco mejora.
-    \item Las causas: pocos datos para una red (unas 1.000 neutras de entrenamiento en \textit{Gift\_Cards}), reviews
-    largas recortadas a 100 tokens, modelos pequeños y embeddings de otro dominio. Para reviews cortas, TF-IDF con bigramas
-    sigue siendo una base muy difícil de superar, y mucho más barata. La conclusión es para modelos pequeños: no se han
-    probado modelos grandes, como BERT-base, que podrían superarla.
-    \item Entre los modelos neuronales, las diferencias están dentro de la desviación entre \textit{folds}: el MLP con
-    embeddings entrenables iguala a la LSTM siendo 10 veces más rápido, GloVe y Word2Vec empatan, y BERT solo destaca en
-    \textit{Gift\_Cards}. Lo que más pesa es entrenar los embeddings.
-    \item El problema principal sigue siendo la clase neutra, que todos los modelos confunden con las positivas, y las
-    opiniones mixtas. Una parte de los errores no tiene solución, porque las estrellas no coinciden con el texto. Mejora
-    mucho con datos más ricos (\textit{All\_Beauty}), no con modelos más complejos.
+    \item La causa principal es la falta de datos: con unas 100.000 reviews la distancia se reduce y la RNN empata con
+    TF-IDF en \textit{All\_Beauty}. Influyen también el recorte de las reviews largas, el tamaño de los modelos y que los
+    embeddings no son del dominio. Para reviews cortas y pocos datos, TF-IDF con bigramas es una base muy difícil de superar,
+    y mucho más barata. La conclusión vale para modelos pequeños: no se han probado modelos grandes, como BERT-base.
+    \item Entre los modelos neuronales, las diferencias son de 1 o 2 puntos. Lo que más pesa es entrenar los embeddings
+    (de 4,5 a 5,6 puntos); concatenar media y máximo en el MLP y la atención en la RNN ayudan poco, salvo en las reviews
+    largas. El MLP da casi lo mismo que la RNN y BERT siendo unas 6 veces más rápido, y GloVe y Word2Vec empatan.
+    \item El problema principal sigue siendo la clase neutra, que las redes predicen de más, y las opiniones mixtas. Una
+    parte de los errores no tiene solución, porque las estrellas no coinciden con el texto. Mejora mucho con datos más ricos
+    (\textit{All\_Beauty}), no con modelos más complejos.
     \item Para extraer aspectos, un LLM pequeño en local funciona bien si se le da un prompt estructurado y se le obliga a
     responder con un esquema JSON: las evidencias son reales. Pero tiende a repetir los aspectos de ejemplo del prompt y no
     siempre la evidencia justifica el aspecto, así que la salida necesita una revisión.
